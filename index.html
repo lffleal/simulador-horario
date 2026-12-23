@@ -22,7 +22,7 @@ header{background:var(--top);color:#fff;padding:calc(14px + env(safe-area-inset-
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
 header button,header select{background:#ffffff1c;border-color:#ffffff45;color:#fff}header option{color:#111;background:#fff}
 #mlabel{font:700 25px "Barlow Condensed",sans-serif;min-width:8.2em;text-align:center}
-#gear{flex:none;font-size:18px}@media(max-width:480px){.gt{display:none}#gear{width:48px;font-size:22px;padding:0}}.li select{flex:none;width:160px}#gear[aria-selected=true]{background:#fff;color:#0b4f49}@media(max-width:480px){header h1{font-size:22px!important}}#sino{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:48px;padding:0 10px}#sino[hidden],body.fora #sino{display:none}#sino.nov{background:#ffb020;color:#1b1300;border-color:#ffb020}body.sim header nav,body.sim #gear,body.eqp header nav,body.eqp #gear{display:none}.eql li{gap:10px}.eql .dd{flex:none;width:62px}.eql .nn{flex:1;display:flex;flex-wrap:wrap;gap:6px}.eql .pe{border:1px solid var(--line);border-radius:8px;padding:3px 9px}.eql .eu{background:#0f6b5f;color:#fff;font-weight:700}.eql .du{background:#6a1b9a;color:#fff;font-weight:700}.eql .we{background:var(--soft)}.eql .hj{box-shadow:inset 4px 0 #c2187a}body.fora header .mes,body.fora header nav,body.fora #gear{display:none}body.fora header{padding-bottom:14px}form{display:flex;flex-direction:column;gap:12px;max-width:420px}form label{display:flex;flex-direction:column;gap:4px}input[type=email],input[type=password]{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;padding:9px 12px;min-height:44px}
+#gear{flex:none;font-size:18px}@media(max-width:480px){.gt{display:none}#gear{width:48px;font-size:22px;padding:0}}.li select{flex:none;width:160px}#gear[aria-selected=true]{background:#fff;color:#0b4f49}@media(max-width:480px){header h1{font-size:22px!important}}#vn{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#ffb020;color:#1b1300;padding:8px 16px;font-weight:700}#vn[hidden]{display:none}#vn button{background:#1b1300;color:#fff;border-color:#1b1300}#sino{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:48px;padding:0 10px}#sino[hidden],body.fora #sino{display:none}#sino.nov{background:#ffb020;color:#1b1300;border-color:#ffb020}body.sim header nav,body.sim #gear,body.eqp header nav,body.eqp #gear{display:none}.eql li{gap:10px}.eql .dd{flex:none;width:62px}.eql .nn{flex:1;display:flex;flex-wrap:wrap;gap:6px}.eql .pe{border:1px solid var(--line);border-radius:8px;padding:3px 9px}.eql .eu{background:#0f6b5f;color:#fff;font-weight:700}.eql .du{background:#6a1b9a;color:#fff;font-weight:700}.eql .we{background:var(--soft)}.eql .hj{box-shadow:inset 4px 0 #c2187a}body.fora header .mes,body.fora header nav,body.fora #gear{display:none}body.fora header{padding-bottom:14px}form{display:flex;flex-direction:column;gap:12px;max-width:420px}form label{display:flex;flex-direction:column;gap:4px}input[type=email],input[type=password]{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;padding:9px 12px;min-height:44px}
 nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:none;opacity:.85}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
 main{padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
@@ -69,10 +69,11 @@ table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-b
  <div class="row mes"><button id="pm" aria-label="Mês anterior">‹</button><span id="mlabel"></span><button id="nm" aria-label="Mês seguinte">›</button></div>
  <nav role="tablist" id="tabs"><button role="tab" data-t="hor">Horário</button><button role="tab" data-t="ped">Pedidos</button><button role="tab" data-t="hem">Hemodinâmica</button><button role="tab" data-t="avi">Avisos</button><button role="tab" data-t="equ">Equipa</button></nav>
 </header>
+<div id="vn" hidden><span>Há uma versão nova da app.</span><button data-sn="v">Atualizar</button></div>
 <main id="main"></main>
 <dialog id="dlg"><div class="sh" id="sh"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script>window.__V="1f3bb0e7"</script><script src="config.js"></script><script src="nuvem.js"></script>
+<script>window.__V="0571b5d4"</script><script src="config.js"></script><script src="nuvem.js"></script>
 <script type="module">
 const PDFJS_BASES = window.__PDFJS_BASE ? [window.__PDFJS_BASE] : ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
 const TIMES = {M31:[480,660],MT65:[660,1040],M1:[480,900],M12:[420,900],M19:[480,780],M2:[480,870],M4:[480,840],M9:[480,960],MT1:[480,1230],MT115:[420,1200],MT13:[480,1140],MT20:[480,1020],
@@ -754,12 +755,12 @@ function parseHD(ws,year){const rows=[],on=[],red=new Set(),seen=new Set();let h
 function guess(name,l){const w=norm(name),ini=w.length>1&&w[1].length===1?w[1]:'';let b=null,bs=0;
   for(const p of l){const t=norm(p.name);let s=t[0]===w[0]?3:t.includes(w[0])?(t.at(-1)===w[0]?4:2):0;if(s&&ini)s+=t.at(-1)[0]===ini?4:-2;if(s>bs){bs=s;b=p}}return b}
 let HDF=null;
-async function importHD(f){try{toast('A ler a escala da Hemodinâmica…');if(!window.ExcelJS)await lib(window.__XL||'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+async function importHD(f,base){try{toast('A ler a escala da Hemodinâmica…');if(!window.ExcelJS)await lib(window.__XL||'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let r=null;
   for(const ws of wb.worksheets){const y=+(ws.name.match(/20\d\d/)||f.name.match(/20\d\d/)||[S.y])[0],q=parseHD(ws,y);if(q.on.length&&(!r||q.on.length>r.on.length))r={...q,y}}
   if(!r)throw new Error('não encontrei os meses e as células a amarelo ou azul');
   const l=S.people.filter(p=>p.posts.HEMO);if(!l.length||S.demo){toast('Carregue primeiro o PDF do SISQUAL e as regras da equipa, para eu saber quem é quem.');return}
-  HDF=r;open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
+  HDF=r;if(base){r.base=1;return dlgBase(l)}open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
   }catch(e){console.error(e);toast('Não consegui ler esta escala: '+e.message)}}
 const isHD=i=>i.a==='HEMO'||isP(i);
 function setHD(id,d,l){const rest=its(id,d).filter(o=>!o.au&&!isHD(o)),c=cell(id,d);if(c?.off&&!c.ao&&!l.length)return;setCell(id,d,{...(c?.fi?{fi:1}:{}),i:[...rest,...l].sort((a,b)=>a.s-b.s)})}
@@ -768,16 +769,19 @@ function rodaAno(y){const R=S.prof?.roda;if(!R)return[];let d=Date.parse(R.dia)/
   while(d<=z){const n=wday(T(d))===5?3:1,e=R.equipas[s],q=e.length<2?R.vez[r++%R.vez.length]:0;for(let k=0;k<n;k++,d++)if(d>=a&&d<=z)o.push({d,ids:q?[...e,q]:e,...(q?{b:q}:q===null?{x:e[0]}:{})});s=(s+1)%R.equipas.length}return o}
 // ano a seguir ao último já feito (os primeiros dias de janeiro, que vêm no fim do Excel, não contam)
 const rodaProx=()=>{const c={};for(const o of Object.values(cells()))for(const d in o)if(o[d].i?.some(isHD)){const y=ym(d).slice(0,4);(c[y]??=new Set()).add(d)}const l=Object.keys(c).filter(y=>c[y].size>60).sort();return l.length?+l.at(-1)+1:S.y};
-function rodaPoe(){const y=rodaProx(),l=rodaAno(y);if(!l.length)return;const nx=l.filter(x=>x.x).length;ask(`Criar a escala de ${y}?`,`A app continua a roda da Hemodinâmica: ${l.length} dias, ${nx} deles em duplicado, assinalados a roxo. Os outros anos não mudam. Pode anular.`,`Criar ${y}`,()=>{change(()=>{for(const x of l){for(const id of x.ids)if(person(id))setHD(id,x.d,hdDay(x.d));if(x.b)S.hdb[x.d]=x.b;if(x.x)S.hdx[x.d]=x.x}S.y=y;S.m=0});toast(`Escala de ${y} criada.`)})}
+function rodaPoe(){const y=rodaProx(),l=rodaAno(y);if(!l.length)return;const nx=l.filter(x=>x.x).length;ask(`Criar a escala de ${y}?`,`A app continua a roda da Hemodinâmica: ${l.length} dias, ${nx} deles em duplicado, assinalados a roxo. Os outros anos não mudam. Pode anular.`,`Criar ${y}`,()=>{change(()=>{for(const x of l){for(const id of x.ids)if(person(id))setHD(id,x.d,hdDay(x.d));if(x.b)S.hdb[x.d]=x.b;if(x.x)S.hdx[x.d]=x.x}baseGuarda(y,l.flatMap(x=>x.ids.map(id=>({d:x.d,id}))));S.y=y;S.m=0});toast(`Escala de ${y} criada.`)})}
 const carn=y=>easter(y)/dayMs-47;
 // muda um dia entre feriado e dia útil e ajusta a Hemodinâmica desse dia (sala + prevenção ou só prevenção de 24 h)
 function setHol(d,v){const on=S.people.filter(p=>{const c=its(p.id,d).filter(isHD).map(i=>i.c).join('+');return c==='MTN'||c==='MT9+TN11'});S.hol[d]=v;HOL=S.hol;for(const p of on)setHD(p.id,d,hdDay(d))}
 const hdDay=d=>isWE(d)?[mk('MTN','PREV')]:[mk('MT9','HEMO'),mk('TN11','PREV')];
-function applyHD(){const r=HDF,map=r.rows.map((_,i)=>$('#hm'+i).value),ids=map.filter(Boolean);if(new Set(ids).size!==ids.length){toast('A mesma pessoa está escolhida duas vezes.');return}
+// escala base de cada ano, tal como saiu do Excel ou da roda, antes das trocas: 3 letras por dia, cada uma aponta para um nome
+function baseGuarda(y,l){const i=[],s=[];const a=D(y,0,1),n=D(y+1,0,1)-a;for(let k=0;k<n;k++)s.push('');for(const{d,id}of l){const k=d-a;if(k<0||k>=n)continue;let x=i.indexOf(id);if(x<0)x=i.push(id)-1;const c=x.toString(36);if(s[k].length<3&&!s[k].includes(c))s[k]+=c}(S.hb??={})[y]={i,s:s.map(x=>x.padEnd(3,'-')).join('')}}
+const baseDia=(hb,d)=>{const y=ym(d).slice(0,4),o=hb?.[y];if(!o)return null;const k=(d-D(+y,0,1))*3,l=[...o.s.slice(k,k+3)].filter(c=>c!=='-').map(c=>o.i[parseInt(c,36)]);return l.length?l:null};
+function applyHD(){if(HDF.base)return poeBase();const r=HDF,map=r.rows.map((_,i)=>$('#hm'+i).value),ids=map.filter(Boolean);if(new Set(ids).size!==ids.length){toast('A mesma pessoa está escolhida duas vezes.');return}
   const on=r.on.map(o=>({...o,id:map[r.rows.indexOf(o.row)]})).filter(o=>o.id);
   tab='hem';change(()=>{for(const d of r.seen){const w=wday(T(d));if(w&&w!==6&&d!==carn(r.y)){const h=r.red.has(d);if(holidays(new Date(T(d)).getUTCFullYear()).has(dkey(T(d)))!==h)S.hol[d]=h?1:0;else delete S.hol[d]}delete S.hdx[d];delete S.hdb[d]}HOL=S.hol;
     for(const id of ids)for(const d of r.seen)if(its(id,d).some(isHD))setHD(id,d,[]);
-    for(const o of on){setHD(o.id,o.d,o.t==='M'?[mk('Prv','PREV')]:o.t==='TN'?[mk('TN3','PREV')]:hdDay(o.d));if(o.t==='X')S.hdx[o.d]=o.id;if(o.b)S.hdb[o.d]=o.id}});
+    for(const o of on){setHD(o.id,o.d,o.t==='M'?[mk('Prv','PREV')]:o.t==='TN'?[mk('TN3','PREV')]:hdDay(o.d));if(o.t==='X')S.hdx[o.d]=o.id;if(o.b)S.hdb[o.d]=o.id}if(on.some(o=>ym(o.d).startsWith(r.y+'')))baseGuarda(r.y,on)});
   if(web())reapl(r.y);
   dlg.close();const x=xRuns(),c=x.filter(r=>r.c).length;toast(`Escala de ${r.y} no horário.${x.length&&dono()?` A trocar: ${x.length-c} dias ou fins de semana com "x" e ${c} colados a outro dia da mesma pessoa.`:''}`)}
 // dias com "x": a pessoa está duplicada e tem de trocar um dos lugares com um colega
@@ -943,6 +947,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',async e=>{const t=e.target,v=t.dataset;
   if(t.id==='pdf'){const f=[...t.files];t.value='';if(f.length)await importFiles(f)}
+  else if(t.id==='xhb'){const f=t.files[0];t.value='';if(f)await importHD(f,1)}
   else if(t.id==='xhd'){const f=t.files[0];t.value='';if(f)await importHD(f)}
   else if(t.id==='rgf'){const f=[...t.files];t.value='';if(f.length)await importFiles(f)}
   else if(t.id==='sc'){S.cur=+t.value;save();render()}
@@ -1051,8 +1056,8 @@ function aplicar(){const l=aceites().filter(t=>!S.htr?.[t.id]);if(!l.length)retu
   if(simples()&&!l.some(t=>hav[t.id]))return true;
   toast((n?`${n===1?'Uma troca da Hemodinâmica entrou':n+' trocas da Hemodinâmica entraram'} no horário.`:'')+(mal.length?' Uma troca já não era possível.':'')+(av.length?' Atenção: '+av.join('; ')+'.':''));return true}
 function publica(){const E=eDe(0),A={};for(const d in E.d){if(!Object.keys(E.d[d]).length)continue;const y=ym(d).slice(0,4);((A[y]??={d:{}}).d)[d]=srt(E.d[d])}
-  for(const y of HR.keys())A[y]??={d:{}};
-  for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap)});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
+  for(const y of[...HR.keys(),...Object.keys(S.hb||{})])A[y]??={d:{}};
+  for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap),ano:y,hb:S.hb?.[y],hf:no(S.hf||{})});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
 function eqSync(){clearTimeout(eqt);eqt=setTimeout(()=>{if(!on||!eqOk||!trOk||!tem())return;if(busy||pushing||dlg.open&&PR)return eqSync();if(!aplicar())publica()},900)}
 function eqLiga(){NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
   NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}sino();if(on)eqSync()},()=>{trOk=false})}
@@ -1060,13 +1065,13 @@ function semAcesso(){EQ=null;document.body.classList.remove('eqp');fora('<h2>Ain
 function reapl(y){for(const t of TR)if(S.htr?.[t.id]&&[...t.da,...t.por].some(d=>ym(d).startsWith(y+''))){delete S.htr[t.id];delete S.hav?.[t.id]}eqSync()}
 
 /* ---------- ecrã da equipa ---------- */
-function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap'])Object.assign(E[k],o[k])}
+function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{},hb:{},hf:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap','hf'])Object.assign(E[k],o[k]);if(o.hb)E.hb[o.ano]=o.hb}
   if(EQ?.so)HOL=E.hol;for(const t of aceites()){if(E.ap[t.id]===2)E.mal[t.id]=1;if(E.ap[t.id])continue;if(trVale(E,t))pousa(E,trMuda(E,t));else if(!trFeita(E,t))E.mal[t.id]=1}return E}
-function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao()}
+function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao(1)}
 const semana=d=>{const w=wday(T(d));return w===5?[d,d+1,d+2]:w===6?[d-1,d,d+1]:w===0?[d-2,d-1,d]:[d]};
 const bloco=(E,id,d)=>{const l=semana(d).filter(x=>E.d[x]?.[id]);return l.some((x,i)=>i&&x!==l[i-1]+1)?[d]:l};
 const segue=(E,id,g,p=[])=>g.some(d=>[d-1,d+1].some(x=>!g.includes(x)&&!p.includes(x)&&E.d[x]?.[id]));
-const nEq=(E,id)=>esc(E.n[id]||'Colega');
+const nEq=(E,id)=>esc(E.n[id]||(id[0]==='~'?id.slice(1):'Colega'));
 const trTxt=(E,t,eu)=>{const o=t.de===eu?t.para:t.de,dou=t.de===eu?t.da:t.por,faz=t.de===eu?t.por:t.da,v=(q,l)=>l.length?`<b>${q}</b> faz ${rng(l)}`:`<b>${q}</b> não faz nada em troca`;return eu===t.de||eu===t.para?v(nEq(E,o),dou)+'<br>'+v('Eu',faz).replace('Eu</b> faz','Eu</b> faço').replace('Eu</b> não faz','Eu</b> não faço'):v(nEq(E,t.para),t.da)+'<br>'+v(nEq(E,t.de),t.por)};
 const trFrase=(E,t)=>t.por.length?`<b>${nEq(E,t.de)}</b> trocou <b>${rng(t.da)}</b> por <b>${rng(t.por)}</b> com <b>${nEq(E,t.para)}</b>`:`<b>${nEq(E,t.de)}</b> passou <b>${rng(t.da)}</b> a <b>${nEq(E,t.para)}</b>`;
 const quando=t=>t.emR?new Date(t.emR).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'agora';
@@ -1082,7 +1087,7 @@ function rEq0(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textCo
   if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
   const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu);
   const dup=Object.keys(E.x).map(Number).filter(d=>d>=hj&&E.x[d]===eu&&eDup(E,d,eu)).sort((a,b)=>a-b).filter((d,i,l)=>l[i-1]!==d-1);
-  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}</div>
+  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}${btFest()}</div>
   ${rec.map(t=>{const ok=trVale(E,t)&&[...t.da,...t.por].every(d=>d>=hj);return`<div class="demo dxa"><p><b>${nEq(E,t.de)} propõe uma troca</b></p><p>${trTxt(E,t,eu)}</p>${ok?(segue(E,eu,t.da,t.por)?'<p class="warn">Fica com dias seguidos.</p>':''):'<p class="mut">Já não é possível: a escala mudou.</p>'}<div class="row">${ok?`<button class="pri" data-eq="aceite|${esc(t.id)}">Aceitar</button>`:''}<button data-eq="recusada|${esc(t.id)}">Recusar</button></div></div>`}).join('')}
   ${dup.map(d=>`<div class="demo dxa row sp"><p><b>Está em duplicado: ${rng(bloco(E,eu,d).filter(x=>eDup(E,x,eu)))}.</b> Falta um colega nesse dia.</p><button class="pri" data-eqd="${d}">Trocar</button></div>`).slice(0,3).join('')}
   ${env.length?`<h3>À espera de resposta</h3><ul class="li">${env.map(t=>`<li><span>${trTxt(E,t,eu)}</span><button data-eq="cancelada|${esc(t.id)}">Cancelar</button></li>`).join('')}</ul>`:''}
@@ -1117,25 +1122,55 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-eq],
 document.addEventListener('change',e=>{if(e.target.id==='eqm'){soMeus=e.target.checked;render()}});
 // no separador Hemodinâmica do horário completo
 function eqHem(){if(!trOk||!eqOk)return'';const eu=donos?.find(x=>x.papel==='dono')?.pessoa,n=TR.filter(t=>t.estado==='pedida'&&t.para===eu).length;
-  return`<div class="row">${btHist()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}</div>`}
+  return`<div class="row">${btHist()}${btFest()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}</div>`}
 
-/* ---------- campainha: versão nova e trocas ---------- */
+/* ---------- festas e escala base ---------- */
+const btFest=()=>'<button id="fest">Festas e escala base</button>';
+// o que se fez: o que foi corrigido à mão, ou o que está no horário
+const fdados=()=>EQ?eEq():{...nomesE(),d:eDe(0).d,hb:S.hb||{},hf:S.hf||{}};
+const feito=(E,d)=>E.hf[d]||(E.d[d]&&Object.keys(E.d[d]).length?Object.keys(E.d[d]):null);
+const festas=y=>[['Páscoa',easter(y)/dayMs],['24 de dezembro',D(y,11,24)],['25 de dezembro',D(y,11,25)],['31 de dezembro',D(y,11,31)],['1 de janeiro',D(y+1,0,1)]];
+const lista=(E,l)=>l?l.map(i=>nEq(E,i)).sort().join(' e '):'—',igual=(x,y)=>x&&y&&same([...x].sort(),[...y].sort());
+let fAno=null;
+// anos criados pela roda antes de a base se guardar: a roda dá a mesma escala
+function basesRoda(){if(EQ||!dono()||!S.prof?.roda)return;const u=rodaProx();let n=0;for(let y=+S.prof.roda.dia.slice(0,4)+1;y<u;y++)if(!S.hb?.[y]){baseGuarda(y,rodaAno(y).flatMap(x=>x.ids.map(id=>({d:x.d,id}))));n++}if(n){save();eqSync()}}
+function edFest(){open(()=>{const E=fdados(),hj=eqHoje(),gere=!EQ&&dono(),an=[...new Set([...Object.keys(E.hb),...Object.keys(E.d).map(d=>ym(d).slice(0,4)),...Object.keys(E.hf).map(d=>ym(d).slice(0,4))])].map(Number).filter(y=>festas(y).some(([,d])=>baseDia(E.hb,d)||feito(E,d))).sort((x,y)=>y-x);if(!an.includes(fAno))fAno=an.includes(S.y)?S.y:an[0];
+  const tot={};for(const y of an)festas(y).forEach(([,d],k)=>{if(d<=hj)for(const i of feito(E,d)||[])(tot[i]??=[0,0,0,0,0])[k]++});
+  const dif=[];if(fAno)for(let d=D(fAno,0,1);d<D(fAno+1,0,1);d++){const b=baseDia(E.hb,d),f=feito(E,d);if(b&&f&&!igual(b,f))dif.push([d,b,f])}
+  return head('Festas e escala base','Hemodinâmica e prevenções')+(an.length?`<div class="row seg">${an.map(y=>`<button data-fa="${y}" aria-pressed="${y===fAno}">${y}</button>`).join('')}</div>
+  <ul class="li">${festas(fAno).map(([n,d])=>{const b=baseDia(E.hb,d),f=feito(E,d),dd=b&&f&&!igual(b,f);return`<li><span><b>${n}</b>, ${dl(d)}${n==='1 de janeiro'?' de '+(fAno+1):''}<br><span class="mut">Base: ${lista(E,b)}</span><br><span class="${dd?'nv':''}">${d>hj?'Previsto':'Feito'}: ${f?(dd?`<b>${lista(E,f)}</b>`:lista(E,f)):d>hj?'—':'por registar'}</span></span>${gere?`<button data-fc="${d}">Corrigir</button>`:''}</li>`}).join('')}</ul>
+  <h3>Quem já fez, em todos os anos</h3>${Object.keys(tot).length?`<div style="overflow-x:auto"><table class="r"><thead><tr><th>Nome</th><th>Páscoa</th><th>24</th><th>25</th><th>31</th><th>1</th><th>Total</th></tr></thead><tbody>${Object.entries(tot).map(([i,v])=>[i,v,v.reduce((p,q)=>p+q,0)]).sort((x,y)=>y[2]-x[2]).map(([i,v,s])=>`<tr><th>${nEq(E,i)}</th>${v.map(x=>`<td>${x||'–'}</td>`).join('')}<td><b>${s}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Ainda não há festas passadas registadas.</p>'}
+  <details><summary>Dias de ${fAno} diferentes da base (${dif.length})</summary>${E.hb[fAno]?`<ul class="li">${dif.map(([d,b,f])=>`<li><span><b>${dl(d)}</b><br><span class="mut">Base: ${lista(E,b)}</span><br>${d>hj?'Previsto':'Feito'}: ${lista(E,f)}</span></li>`).join('')||'<li class="mut">Nenhum dia mudou.</li>'}</ul>`:'<p class="mut">Falta a escala base deste ano.</p>'}</details>`:'<p class="mut">Ainda não há nenhuma escala guardada.</p>')+
+  (gere?'<h3>Juntar uma escala base</h3><p class="mut">Excel de 2026, 2027 ou de outro ano. Serve só para o histórico: não mexe no horário.</p><div class="row"><label class="file"><input type="file" id="xhb" accept=".xlsx">Escolher o Excel</label></div>':'')})}
+// corrigir quem fez um dia
+function edFeito(d){const E=fdados(),b=baseDia(E.hb,d),ids=[...new Set([...S.people.filter(p=>p.posts.HEMO).map(p=>p.id),...(b||[]),...(feito(E,d)||[])])];let sel=new Set(feito(E,d)||b||[]);
+  const f=()=>head('Quem fez este dia?',dl(d)+' de '+ym(d).slice(0,4))+`<div class="row seg">${ids.map(i=>`<button data-fs="${esc(i)}" aria-pressed="${sel.has(i)}">${nEq(E,i)}</button>`).join('')}</div><p class="sm mut">Só muda o histórico. O horário e as horas ficam como estão.</p><div class="row"><button class="pri" id="fok">Guardar</button>${S.hf?.[d]?'<button id="fno">Voltar ao que está no horário</button>':''}</div>`;
+  open(f);$('#sh').onclick=e=>{const s=e.target.closest('[data-fs]')?.dataset.fs;if(s){sel.has(s)?sel.delete(s):sel.add(s);return again()}
+    if(e.target.id==='fok'){if(!sel.size)return toast('Escolha pelo menos uma pessoa.');(S.hf??={})[d]=[...sel].sort()}else if(e.target.id==='fno')delete S.hf[d];else return;$('#sh').onclick=null;save();render();edFest()}}
+// Excel só para o histórico: quem já não está na equipa fica com o nome do ficheiro
+function dlgBase(l){const r=HDF;open(()=>head('Escala base de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="~">Já não está na equipa</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Fica só no histórico. O horário não muda.</p><div class="row"><button class="pri" id="hdgo">Guardar escala base</button></div>`)}
+function poeBase(){const r=HDF,m=r.rows.map((n,i)=>{const v=$('#hm'+i).value;return v==='~'?'~'+n:v});if(new Set(m).size!==m.length)return toast('A mesma pessoa está escolhida duas vezes.');
+  baseGuarda(r.y,r.on.map(o=>({d:o.d,id:m[r.rows.indexOf(o.row)]})));fAno=r.y;save();render();eqSync();edFest();toast(`Escala base de ${r.y} guardada.`)}
+document.addEventListener('click',e=>{const b=e.target.closest('#fest,[data-fa],[data-fc]');if(!b)return;if(b.id==='fest'){fAno=null;basesRoda();edFest()}else if(b.dataset.fa){fAno=+b.dataset.fa;again()}else edFeito(+b.dataset.fc)});
+
+/* ---------- campainha: só trocas. As versões novas entram sozinhas ---------- */
 var VN=false,VT=null;
 const vKey=()=>'simhorario.visto.'+(NV.user()?.uid||''),visto=()=>{let v=+localStorage.getItem(vKey());if(!v){v=Date.now();localStorage.setItem(vKey(),v)}return v};
 // lista de novidades: [texto, botão, novo]. As que pedem resposta contam até serem tratadas; as outras só até serem vistas
 function novas(desde=visto()){const o=[],meu=EQ?.eu||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
-  if(VN)o.push(['<b>Há uma versão nova da app.</b>','<button class="pri" data-sn="v">Atualizar</button>',1]);
   if(!EQ&&simples()&&!verCh||verCh&&!EQ){for(const t of aceites().reverse())for(const[id,d,m]of S?.hav?.[t.id]||[])if(person(id)&&t.emR>Date.now()-30*864e5)o.push([`<b>Uma troca da Hemodinâmica mexeu no horário.</b><br>${esc(short(person(id)))} passou a fazer Hemodinâmica ${dl(d)}: ${esc(m)}.`,`<button data-c="${esc(id)}|${d}">Ver</button>`,t.emR>desde?1:0]);return o}
   if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,'<button class="pri" data-sn="t">Responder</button>',1]);
   const max=Date.now()-14*864e5;for(const t of TR.filter(t=>t.emR>max&&(t.estado==='aceite'||t.estado==='recusada'&&t.de===meu)).sort((a,b)=>b.emR-a.emR).slice(0,15))o.push([`${t.estado==='recusada'?`<b>${nEq(E,t.para)}</b> recusou a sua proposta: `:''}${trFrase(E,t)}<br><span class="sm mut">${quando(t)}</span>`,'',t.emR>desde?1:0]);
   return o}
-function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Novidades: ${n}`:'Sem novidades')}
-async function versao(){try{const r=await fetch('./sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/horario-([0-9a-f]{8})/)?.[1];VN=!!(v&&window.__V&&v!==window.__V);sino()}catch(e){}}
-function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Novidades')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem novidades. A app está atualizada.</li>'}</ul>`);sino();versao().then(()=>{if(dlg.open&&VN&&$('#sh h2')?.textContent==='Novidades')again()})}
+function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Trocas novas: ${n}`:'Sem trocas novas')}
+// versão nova: se ninguém está a meio de nada, entra sozinha; senão aparece uma faixa com o botão
+async function versao(abrir){try{const r=await fetch('./sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/horario-([0-9a-f]{8})/)?.[1];VN=!!(v&&window.__V&&v!==window.__V);const f=$('#vn');if(!VN){f.hidden=true;return}
+  if(abrir&&!dlg.open&&!busy&&!pushing&&!undo.length&&!/guardar/.test(sy)&&sessionStorage.getItem('simhorario.v')!==v){sessionStorage.setItem('simhorario.v',v);return location.reload()}f.hidden=false}catch(e){}}
+function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Trocas')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem trocas novas.</li>'}</ul>`);sino()}
 document.addEventListener('click',async e=>{if(e.target.closest('#sino'))return abreSino();const b=e.target.closest('[data-sn]');if(!b)return;const k=b.dataset.sn;
   if(k==='v'){b.disabled=true;b.textContent='A atualizar…';if(on){clearTimeout(ptm);await push()}return location.reload()}
   dlg.close();  if(!EQ){const eu=donos?.find(x=>x.papel==='dono')?.pessoa;if(eu){EQ={eu};document.body.classList.add('eqp')}}render();scrollTo(0,0)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao()});setInterval(versao,9e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao(1)});setInterval(()=>versao(),9e5);
 
 
 /* ======================= Entrada com conta (só na versão com endereço próprio) ======================= */
@@ -1160,7 +1195,7 @@ async function entrar(u){
   S=o&&!o.demo?migrate(o):fresh();first=null;const r=await connect();
   if(r==='nao'){DB=null;remote=null;limpar();return pedir(u)}
   first=()=>{firstSync();render()};if(remote)firstSync();
-  document.body.classList.remove('fora');show();versao();
+  document.body.classList.remove('fora');show();versao(1);
   NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();NV.eq.ouvir('pedidos',l=>{PDS=l;sino();if(!EQ&&!dlg.open&&(tab==='def'||tab==='hor')&&!/INPUT|SELECT/.test(document.activeElement?.tagName))render()},()=>{})}).catch(e=>{if(e?.code==='permission-denied'){simp=true;render()}});eqLiga();
 }
 // conta criada mas ainda sem perfil: deixa um pedido e espera que o dono escolha

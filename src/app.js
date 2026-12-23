@@ -456,12 +456,12 @@ function parseHD(ws,year){const rows=[],on=[],red=new Set(),seen=new Set();let h
 function guess(name,l){const w=norm(name),ini=w.length>1&&w[1].length===1?w[1]:'';let b=null,bs=0;
   for(const p of l){const t=norm(p.name);let s=t[0]===w[0]?3:t.includes(w[0])?(t.at(-1)===w[0]?4:2):0;if(s&&ini)s+=t.at(-1)[0]===ini?4:-2;if(s>bs){bs=s;b=p}}return b}
 let HDF=null;
-async function importHD(f){try{toast('A ler a escala da Hemodinâmica…');if(!window.ExcelJS)await lib(window.__XL||'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+async function importHD(f,base){try{toast('A ler a escala da Hemodinâmica…');if(!window.ExcelJS)await lib(window.__XL||'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());let r=null;
   for(const ws of wb.worksheets){const y=+(ws.name.match(/20\d\d/)||f.name.match(/20\d\d/)||[S.y])[0],q=parseHD(ws,y);if(q.on.length&&(!r||q.on.length>r.on.length))r={...q,y}}
   if(!r)throw new Error('não encontrei os meses e as células a amarelo ou azul');
   const l=S.people.filter(p=>p.posts.HEMO);if(!l.length||S.demo){toast('Carregue primeiro o PDF do SISQUAL e as regras da equipa, para eu saber quem é quem.');return}
-  HDF=r;open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
+  HDF=r;if(base){r.base=1;return dlgBase(l)}open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
   }catch(e){console.error(e);toast('Não consegui ler esta escala: '+e.message)}}
 const isHD=i=>i.a==='HEMO'||isP(i);
 function setHD(id,d,l){const rest=its(id,d).filter(o=>!o.au&&!isHD(o)),c=cell(id,d);if(c?.off&&!c.ao&&!l.length)return;setCell(id,d,{...(c?.fi?{fi:1}:{}),i:[...rest,...l].sort((a,b)=>a.s-b.s)})}
@@ -470,16 +470,19 @@ function rodaAno(y){const R=S.prof?.roda;if(!R)return[];let d=Date.parse(R.dia)/
   while(d<=z){const n=wday(T(d))===5?3:1,e=R.equipas[s],q=e.length<2?R.vez[r++%R.vez.length]:0;for(let k=0;k<n;k++,d++)if(d>=a&&d<=z)o.push({d,ids:q?[...e,q]:e,...(q?{b:q}:q===null?{x:e[0]}:{})});s=(s+1)%R.equipas.length}return o}
 // ano a seguir ao último já feito (os primeiros dias de janeiro, que vêm no fim do Excel, não contam)
 const rodaProx=()=>{const c={};for(const o of Object.values(cells()))for(const d in o)if(o[d].i?.some(isHD)){const y=ym(d).slice(0,4);(c[y]??=new Set()).add(d)}const l=Object.keys(c).filter(y=>c[y].size>60).sort();return l.length?+l.at(-1)+1:S.y};
-function rodaPoe(){const y=rodaProx(),l=rodaAno(y);if(!l.length)return;const nx=l.filter(x=>x.x).length;ask(`Criar a escala de ${y}?`,`A app continua a roda da Hemodinâmica: ${l.length} dias, ${nx} deles em duplicado, assinalados a roxo. Os outros anos não mudam. Pode anular.`,`Criar ${y}`,()=>{change(()=>{for(const x of l){for(const id of x.ids)if(person(id))setHD(id,x.d,hdDay(x.d));if(x.b)S.hdb[x.d]=x.b;if(x.x)S.hdx[x.d]=x.x}S.y=y;S.m=0});toast(`Escala de ${y} criada.`)})}
+function rodaPoe(){const y=rodaProx(),l=rodaAno(y);if(!l.length)return;const nx=l.filter(x=>x.x).length;ask(`Criar a escala de ${y}?`,`A app continua a roda da Hemodinâmica: ${l.length} dias, ${nx} deles em duplicado, assinalados a roxo. Os outros anos não mudam. Pode anular.`,`Criar ${y}`,()=>{change(()=>{for(const x of l){for(const id of x.ids)if(person(id))setHD(id,x.d,hdDay(x.d));if(x.b)S.hdb[x.d]=x.b;if(x.x)S.hdx[x.d]=x.x}baseGuarda(y,l.flatMap(x=>x.ids.map(id=>({d:x.d,id}))));S.y=y;S.m=0});toast(`Escala de ${y} criada.`)})}
 const carn=y=>easter(y)/dayMs-47;
 // muda um dia entre feriado e dia útil e ajusta a Hemodinâmica desse dia (sala + prevenção ou só prevenção de 24 h)
 function setHol(d,v){const on=S.people.filter(p=>{const c=its(p.id,d).filter(isHD).map(i=>i.c).join('+');return c==='MTN'||c==='MT9+TN11'});S.hol[d]=v;HOL=S.hol;for(const p of on)setHD(p.id,d,hdDay(d))}
 const hdDay=d=>isWE(d)?[mk('MTN','PREV')]:[mk('MT9','HEMO'),mk('TN11','PREV')];
-function applyHD(){const r=HDF,map=r.rows.map((_,i)=>$('#hm'+i).value),ids=map.filter(Boolean);if(new Set(ids).size!==ids.length){toast('A mesma pessoa está escolhida duas vezes.');return}
+// escala base de cada ano, tal como saiu do Excel ou da roda, antes das trocas: 3 letras por dia, cada uma aponta para um nome
+function baseGuarda(y,l){const i=[],s=[];const a=D(y,0,1),n=D(y+1,0,1)-a;for(let k=0;k<n;k++)s.push('');for(const{d,id}of l){const k=d-a;if(k<0||k>=n)continue;let x=i.indexOf(id);if(x<0)x=i.push(id)-1;const c=x.toString(36);if(s[k].length<3&&!s[k].includes(c))s[k]+=c}(S.hb??={})[y]={i,s:s.map(x=>x.padEnd(3,'-')).join('')}}
+const baseDia=(hb,d)=>{const y=ym(d).slice(0,4),o=hb?.[y];if(!o)return null;const k=(d-D(+y,0,1))*3,l=[...o.s.slice(k,k+3)].filter(c=>c!=='-').map(c=>o.i[parseInt(c,36)]);return l.length?l:null};
+function applyHD(){if(HDF.base)return poeBase();const r=HDF,map=r.rows.map((_,i)=>$('#hm'+i).value),ids=map.filter(Boolean);if(new Set(ids).size!==ids.length){toast('A mesma pessoa está escolhida duas vezes.');return}
   const on=r.on.map(o=>({...o,id:map[r.rows.indexOf(o.row)]})).filter(o=>o.id);
   tab='hem';change(()=>{for(const d of r.seen){const w=wday(T(d));if(w&&w!==6&&d!==carn(r.y)){const h=r.red.has(d);if(holidays(new Date(T(d)).getUTCFullYear()).has(dkey(T(d)))!==h)S.hol[d]=h?1:0;else delete S.hol[d]}delete S.hdx[d];delete S.hdb[d]}HOL=S.hol;
     for(const id of ids)for(const d of r.seen)if(its(id,d).some(isHD))setHD(id,d,[]);
-    for(const o of on){setHD(o.id,o.d,o.t==='M'?[mk('Prv','PREV')]:o.t==='TN'?[mk('TN3','PREV')]:hdDay(o.d));if(o.t==='X')S.hdx[o.d]=o.id;if(o.b)S.hdb[o.d]=o.id}});
+    for(const o of on){setHD(o.id,o.d,o.t==='M'?[mk('Prv','PREV')]:o.t==='TN'?[mk('TN3','PREV')]:hdDay(o.d));if(o.t==='X')S.hdx[o.d]=o.id;if(o.b)S.hdb[o.d]=o.id}if(on.some(o=>ym(o.d).startsWith(r.y+'')))baseGuarda(r.y,on)});
   if(web())reapl(r.y);
   dlg.close();const x=xRuns(),c=x.filter(r=>r.c).length;toast(`Escala de ${r.y} no horário.${x.length&&dono()?` A trocar: ${x.length-c} dias ou fins de semana com "x" e ${c} colados a outro dia da mesma pessoa.`:''}`)}
 // dias com "x": a pessoa está duplicada e tem de trocar um dos lugares com um colega
@@ -645,6 +648,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',async e=>{const t=e.target,v=t.dataset;
   if(t.id==='pdf'){const f=[...t.files];t.value='';if(f.length)await importFiles(f)}
+  else if(t.id==='xhb'){const f=t.files[0];t.value='';if(f)await importHD(f,1)}
   else if(t.id==='xhd'){const f=t.files[0];t.value='';if(f)await importHD(f)}
   else if(t.id==='rgf'){const f=[...t.files];t.value='';if(f.length)await importFiles(f)}
   else if(t.id==='sc'){S.cur=+t.value;save();render()}

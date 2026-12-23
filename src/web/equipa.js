@@ -21,8 +21,8 @@ function aplicar(){const l=aceites().filter(t=>!S.htr?.[t.id]);if(!l.length)retu
   if(simples()&&!l.some(t=>hav[t.id]))return true;
   toast((n?`${n===1?'Uma troca da Hemodinâmica entrou':n+' trocas da Hemodinâmica entraram'} no horário.`:'')+(mal.length?' Uma troca já não era possível.':'')+(av.length?' Atenção: '+av.join('; ')+'.':''));return true}
 function publica(){const E=eDe(0),A={};for(const d in E.d){if(!Object.keys(E.d[d]).length)continue;const y=ym(d).slice(0,4);((A[y]??={d:{}}).d)[d]=srt(E.d[d])}
-  for(const y of HR.keys())A[y]??={d:{}};
-  for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap)});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
+  for(const y of[...HR.keys(),...Object.keys(S.hb||{})])A[y]??={d:{}};
+  for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap),ano:y,hb:S.hb?.[y],hf:no(S.hf||{})});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
 function eqSync(){clearTimeout(eqt);eqt=setTimeout(()=>{if(!on||!eqOk||!trOk||!tem())return;if(busy||pushing||dlg.open&&PR)return eqSync();if(!aplicar())publica()},900)}
 function eqLiga(){NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
   NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}sino();if(on)eqSync()},()=>{trOk=false})}
@@ -30,13 +30,13 @@ function semAcesso(){EQ=null;document.body.classList.remove('eqp');fora('<h2>Ain
 function reapl(y){for(const t of TR)if(S.htr?.[t.id]&&[...t.da,...t.por].some(d=>ym(d).startsWith(y+''))){delete S.htr[t.id];delete S.hav?.[t.id]}eqSync()}
 
 /* ---------- ecrã da equipa ---------- */
-function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap'])Object.assign(E[k],o[k])}
+function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{},hb:{},hf:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap','hf'])Object.assign(E[k],o[k]);if(o.hb)E.hb[o.ano]=o.hb}
   if(EQ?.so)HOL=E.hol;for(const t of aceites()){if(E.ap[t.id]===2)E.mal[t.id]=1;if(E.ap[t.id])continue;if(trVale(E,t))pousa(E,trMuda(E,t));else if(!trFeita(E,t))E.mal[t.id]=1}return E}
-function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao()}
+function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao(1)}
 const semana=d=>{const w=wday(T(d));return w===5?[d,d+1,d+2]:w===6?[d-1,d,d+1]:w===0?[d-2,d-1,d]:[d]};
 const bloco=(E,id,d)=>{const l=semana(d).filter(x=>E.d[x]?.[id]);return l.some((x,i)=>i&&x!==l[i-1]+1)?[d]:l};
 const segue=(E,id,g,p=[])=>g.some(d=>[d-1,d+1].some(x=>!g.includes(x)&&!p.includes(x)&&E.d[x]?.[id]));
-const nEq=(E,id)=>esc(E.n[id]||'Colega');
+const nEq=(E,id)=>esc(E.n[id]||(id[0]==='~'?id.slice(1):'Colega'));
 const trTxt=(E,t,eu)=>{const o=t.de===eu?t.para:t.de,dou=t.de===eu?t.da:t.por,faz=t.de===eu?t.por:t.da,v=(q,l)=>l.length?`<b>${q}</b> faz ${rng(l)}`:`<b>${q}</b> não faz nada em troca`;return eu===t.de||eu===t.para?v(nEq(E,o),dou)+'<br>'+v('Eu',faz).replace('Eu</b> faz','Eu</b> faço').replace('Eu</b> não faz','Eu</b> não faço'):v(nEq(E,t.para),t.da)+'<br>'+v(nEq(E,t.de),t.por)};
 const trFrase=(E,t)=>t.por.length?`<b>${nEq(E,t.de)}</b> trocou <b>${rng(t.da)}</b> por <b>${rng(t.por)}</b> com <b>${nEq(E,t.para)}</b>`:`<b>${nEq(E,t.de)}</b> passou <b>${rng(t.da)}</b> a <b>${nEq(E,t.para)}</b>`;
 const quando=t=>t.emR?new Date(t.emR).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'agora';
@@ -52,7 +52,7 @@ function rEq0(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textCo
   if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
   const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu);
   const dup=Object.keys(E.x).map(Number).filter(d=>d>=hj&&E.x[d]===eu&&eDup(E,d,eu)).sort((a,b)=>a-b).filter((d,i,l)=>l[i-1]!==d-1);
-  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}</div>
+  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}${btFest()}</div>
   ${rec.map(t=>{const ok=trVale(E,t)&&[...t.da,...t.por].every(d=>d>=hj);return`<div class="demo dxa"><p><b>${nEq(E,t.de)} propõe uma troca</b></p><p>${trTxt(E,t,eu)}</p>${ok?(segue(E,eu,t.da,t.por)?'<p class="warn">Fica com dias seguidos.</p>':''):'<p class="mut">Já não é possível: a escala mudou.</p>'}<div class="row">${ok?`<button class="pri" data-eq="aceite|${esc(t.id)}">Aceitar</button>`:''}<button data-eq="recusada|${esc(t.id)}">Recusar</button></div></div>`}).join('')}
   ${dup.map(d=>`<div class="demo dxa row sp"><p><b>Está em duplicado: ${rng(bloco(E,eu,d).filter(x=>eDup(E,x,eu)))}.</b> Falta um colega nesse dia.</p><button class="pri" data-eqd="${d}">Trocar</button></div>`).slice(0,3).join('')}
   ${env.length?`<h3>À espera de resposta</h3><ul class="li">${env.map(t=>`<li><span>${trTxt(E,t,eu)}</span><button data-eq="cancelada|${esc(t.id)}">Cancelar</button></li>`).join('')}</ul>`:''}
@@ -87,22 +87,52 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-eq],
 document.addEventListener('change',e=>{if(e.target.id==='eqm'){soMeus=e.target.checked;render()}});
 // no separador Hemodinâmica do horário completo
 function eqHem(){if(!trOk||!eqOk)return'';const eu=donos?.find(x=>x.papel==='dono')?.pessoa,n=TR.filter(t=>t.estado==='pedida'&&t.para===eu).length;
-  return`<div class="row">${btHist()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}</div>`}
+  return`<div class="row">${btHist()}${btFest()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}</div>`}
 
-/* ---------- campainha: versão nova e trocas ---------- */
+/* ---------- festas e escala base ---------- */
+const btFest=()=>'<button id="fest">Festas e escala base</button>';
+// o que se fez: o que foi corrigido à mão, ou o que está no horário
+const fdados=()=>EQ?eEq():{...nomesE(),d:eDe(0).d,hb:S.hb||{},hf:S.hf||{}};
+const feito=(E,d)=>E.hf[d]||(E.d[d]&&Object.keys(E.d[d]).length?Object.keys(E.d[d]):null);
+const festas=y=>[['Páscoa',easter(y)/dayMs],['24 de dezembro',D(y,11,24)],['25 de dezembro',D(y,11,25)],['31 de dezembro',D(y,11,31)],['1 de janeiro',D(y+1,0,1)]];
+const lista=(E,l)=>l?l.map(i=>nEq(E,i)).sort().join(' e '):'—',igual=(x,y)=>x&&y&&same([...x].sort(),[...y].sort());
+let fAno=null;
+// anos criados pela roda antes de a base se guardar: a roda dá a mesma escala
+function basesRoda(){if(EQ||!dono()||!S.prof?.roda)return;const u=rodaProx();let n=0;for(let y=+S.prof.roda.dia.slice(0,4)+1;y<u;y++)if(!S.hb?.[y]){baseGuarda(y,rodaAno(y).flatMap(x=>x.ids.map(id=>({d:x.d,id}))));n++}if(n){save();eqSync()}}
+function edFest(){open(()=>{const E=fdados(),hj=eqHoje(),gere=!EQ&&dono(),an=[...new Set([...Object.keys(E.hb),...Object.keys(E.d).map(d=>ym(d).slice(0,4)),...Object.keys(E.hf).map(d=>ym(d).slice(0,4))])].map(Number).filter(y=>festas(y).some(([,d])=>baseDia(E.hb,d)||feito(E,d))).sort((x,y)=>y-x);if(!an.includes(fAno))fAno=an.includes(S.y)?S.y:an[0];
+  const tot={};for(const y of an)festas(y).forEach(([,d],k)=>{if(d<=hj)for(const i of feito(E,d)||[])(tot[i]??=[0,0,0,0,0])[k]++});
+  const dif=[];if(fAno)for(let d=D(fAno,0,1);d<D(fAno+1,0,1);d++){const b=baseDia(E.hb,d),f=feito(E,d);if(b&&f&&!igual(b,f))dif.push([d,b,f])}
+  return head('Festas e escala base','Hemodinâmica e prevenções')+(an.length?`<div class="row seg">${an.map(y=>`<button data-fa="${y}" aria-pressed="${y===fAno}">${y}</button>`).join('')}</div>
+  <ul class="li">${festas(fAno).map(([n,d])=>{const b=baseDia(E.hb,d),f=feito(E,d),dd=b&&f&&!igual(b,f);return`<li><span><b>${n}</b>, ${dl(d)}${n==='1 de janeiro'?' de '+(fAno+1):''}<br><span class="mut">Base: ${lista(E,b)}</span><br><span class="${dd?'nv':''}">${d>hj?'Previsto':'Feito'}: ${f?(dd?`<b>${lista(E,f)}</b>`:lista(E,f)):d>hj?'—':'por registar'}</span></span>${gere?`<button data-fc="${d}">Corrigir</button>`:''}</li>`}).join('')}</ul>
+  <h3>Quem já fez, em todos os anos</h3>${Object.keys(tot).length?`<div style="overflow-x:auto"><table class="r"><thead><tr><th>Nome</th><th>Páscoa</th><th>24</th><th>25</th><th>31</th><th>1</th><th>Total</th></tr></thead><tbody>${Object.entries(tot).map(([i,v])=>[i,v,v.reduce((p,q)=>p+q,0)]).sort((x,y)=>y[2]-x[2]).map(([i,v,s])=>`<tr><th>${nEq(E,i)}</th>${v.map(x=>`<td>${x||'–'}</td>`).join('')}<td><b>${s}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Ainda não há festas passadas registadas.</p>'}
+  <details><summary>Dias de ${fAno} diferentes da base (${dif.length})</summary>${E.hb[fAno]?`<ul class="li">${dif.map(([d,b,f])=>`<li><span><b>${dl(d)}</b><br><span class="mut">Base: ${lista(E,b)}</span><br>${d>hj?'Previsto':'Feito'}: ${lista(E,f)}</span></li>`).join('')||'<li class="mut">Nenhum dia mudou.</li>'}</ul>`:'<p class="mut">Falta a escala base deste ano.</p>'}</details>`:'<p class="mut">Ainda não há nenhuma escala guardada.</p>')+
+  (gere?'<h3>Juntar uma escala base</h3><p class="mut">Excel de 2026, 2027 ou de outro ano. Serve só para o histórico: não mexe no horário.</p><div class="row"><label class="file"><input type="file" id="xhb" accept=".xlsx">Escolher o Excel</label></div>':'')})}
+// corrigir quem fez um dia
+function edFeito(d){const E=fdados(),b=baseDia(E.hb,d),ids=[...new Set([...S.people.filter(p=>p.posts.HEMO).map(p=>p.id),...(b||[]),...(feito(E,d)||[])])];let sel=new Set(feito(E,d)||b||[]);
+  const f=()=>head('Quem fez este dia?',dl(d)+' de '+ym(d).slice(0,4))+`<div class="row seg">${ids.map(i=>`<button data-fs="${esc(i)}" aria-pressed="${sel.has(i)}">${nEq(E,i)}</button>`).join('')}</div><p class="sm mut">Só muda o histórico. O horário e as horas ficam como estão.</p><div class="row"><button class="pri" id="fok">Guardar</button>${S.hf?.[d]?'<button id="fno">Voltar ao que está no horário</button>':''}</div>`;
+  open(f);$('#sh').onclick=e=>{const s=e.target.closest('[data-fs]')?.dataset.fs;if(s){sel.has(s)?sel.delete(s):sel.add(s);return again()}
+    if(e.target.id==='fok'){if(!sel.size)return toast('Escolha pelo menos uma pessoa.');(S.hf??={})[d]=[...sel].sort()}else if(e.target.id==='fno')delete S.hf[d];else return;$('#sh').onclick=null;save();render();edFest()}}
+// Excel só para o histórico: quem já não está na equipa fica com o nome do ficheiro
+function dlgBase(l){const r=HDF;open(()=>head('Escala base de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="~">Já não está na equipa</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Fica só no histórico. O horário não muda.</p><div class="row"><button class="pri" id="hdgo">Guardar escala base</button></div>`)}
+function poeBase(){const r=HDF,m=r.rows.map((n,i)=>{const v=$('#hm'+i).value;return v==='~'?'~'+n:v});if(new Set(m).size!==m.length)return toast('A mesma pessoa está escolhida duas vezes.');
+  baseGuarda(r.y,r.on.map(o=>({d:o.d,id:m[r.rows.indexOf(o.row)]})));fAno=r.y;save();render();eqSync();edFest();toast(`Escala base de ${r.y} guardada.`)}
+document.addEventListener('click',e=>{const b=e.target.closest('#fest,[data-fa],[data-fc]');if(!b)return;if(b.id==='fest'){fAno=null;basesRoda();edFest()}else if(b.dataset.fa){fAno=+b.dataset.fa;again()}else edFeito(+b.dataset.fc)});
+
+/* ---------- campainha: só trocas. As versões novas entram sozinhas ---------- */
 var VN=false,VT=null;
 const vKey=()=>'simhorario.visto.'+(NV.user()?.uid||''),visto=()=>{let v=+localStorage.getItem(vKey());if(!v){v=Date.now();localStorage.setItem(vKey(),v)}return v};
 // lista de novidades: [texto, botão, novo]. As que pedem resposta contam até serem tratadas; as outras só até serem vistas
 function novas(desde=visto()){const o=[],meu=EQ?.eu||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
-  if(VN)o.push(['<b>Há uma versão nova da app.</b>','<button class="pri" data-sn="v">Atualizar</button>',1]);
   if(!EQ&&simples()&&!verCh||verCh&&!EQ){for(const t of aceites().reverse())for(const[id,d,m]of S?.hav?.[t.id]||[])if(person(id)&&t.emR>Date.now()-30*864e5)o.push([`<b>Uma troca da Hemodinâmica mexeu no horário.</b><br>${esc(short(person(id)))} passou a fazer Hemodinâmica ${dl(d)}: ${esc(m)}.`,`<button data-c="${esc(id)}|${d}">Ver</button>`,t.emR>desde?1:0]);return o}
   if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,'<button class="pri" data-sn="t">Responder</button>',1]);
   const max=Date.now()-14*864e5;for(const t of TR.filter(t=>t.emR>max&&(t.estado==='aceite'||t.estado==='recusada'&&t.de===meu)).sort((a,b)=>b.emR-a.emR).slice(0,15))o.push([`${t.estado==='recusada'?`<b>${nEq(E,t.para)}</b> recusou a sua proposta: `:''}${trFrase(E,t)}<br><span class="sm mut">${quando(t)}</span>`,'',t.emR>desde?1:0]);
   return o}
-function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Novidades: ${n}`:'Sem novidades')}
-async function versao(){try{const r=await fetch('./sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/horario-([0-9a-f]{8})/)?.[1];VN=!!(v&&window.__V&&v!==window.__V);sino()}catch(e){}}
-function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Novidades')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem novidades. A app está atualizada.</li>'}</ul>`);sino();versao().then(()=>{if(dlg.open&&VN&&$('#sh h2')?.textContent==='Novidades')again()})}
+function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Trocas novas: ${n}`:'Sem trocas novas')}
+// versão nova: se ninguém está a meio de nada, entra sozinha; senão aparece uma faixa com o botão
+async function versao(abrir){try{const r=await fetch('./sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/horario-([0-9a-f]{8})/)?.[1];VN=!!(v&&window.__V&&v!==window.__V);const f=$('#vn');if(!VN){f.hidden=true;return}
+  if(abrir&&!dlg.open&&!busy&&!pushing&&!undo.length&&!/guardar/.test(sy)&&sessionStorage.getItem('simhorario.v')!==v){sessionStorage.setItem('simhorario.v',v);return location.reload()}f.hidden=false}catch(e){}}
+function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Trocas')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem trocas novas.</li>'}</ul>`);sino()}
 document.addEventListener('click',async e=>{if(e.target.closest('#sino'))return abreSino();const b=e.target.closest('[data-sn]');if(!b)return;const k=b.dataset.sn;
   if(k==='v'){b.disabled=true;b.textContent='A atualizar…';if(on){clearTimeout(ptm);await push()}return location.reload()}
   dlg.close();  if(!EQ){const eu=donos?.find(x=>x.papel==='dono')?.pessoa;if(eu){EQ={eu};document.body.classList.add('eqp')}}render();scrollTo(0,0)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao()});setInterval(versao,9e5);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao(1)});setInterval(()=>versao(),9e5);
