@@ -369,6 +369,7 @@ const lab=(i,d)=>`${i.c}${isP(i)?' (prev.)':''} ${dl(d)}`;
 const GR={dn:['Turno logo a seguir a uma noite',3],tn:['Tarde no dia em que sai da noite',2],h11:['Menos de 11 horas entre turnos',2],lg:['Dois turnos de 10 horas ou mais em dias seguidos',3],TN:['Tarde seguida de noite no mesmo dia',1],MN:['Manhã e noite no mesmo dia',2],pm:['Manhã a seguir a prevenção',2],pn:['Noite no dia em que sai de prevenção',2],np:['Prevenção de manhã a seguir a noite',2],n2:['Duas noites seguidas',1],n3:['Três noites seguidas',2],ff:['Fim de semana colado às férias',1],par:['Pares a evitar no mesmo turno',1]};
 const NIV=['Permitido','A evitar','Excecional','Não permitido'],LIM={dias:['Dias de trabalho seguidos aceites',5,3,8]};
 const niv=k=>S.reg?.[k]??GR[k][1],lim=k=>S.reg?.[k]??LIM[k][1];
+const emPar=(x,y)=>Math.min(x.e,y.e)-Math.max(x.s,y.s)>60; // a passagem de turno (30 min) não conta
 function probe(p,d,it,back){
   const out=[],id=p.id,add=(l,m)=>out.push([l,m]),ad=(k,m)=>{if(niv(k))out.push([niv(k),m])},r=p.r||{},prev=isP(it),night=isN(it),A=d*1440+it.s,B=d*1440+it.e;
   const last=Math.floor((B-1)/1440);
@@ -409,12 +410,12 @@ function probe(p,d,it,back){
     const w=wday(T(d)),leave=x=>cell(id,x)?.off in ABS;
     if((w===6&&(leave(d-1)||leave(d+2)))||(w===0&&(leave(d-2)||leave(d+1))))ad('ff','Fim de semana colado às férias');
   }
-  for(const[a2,g]of S.prof?.pares||[])if(it.a===a2&&!prev&&g.includes(id))for(const o of g)if(o!==id&&(!back||o>id)&&its(o,d).some(x=>x.a===a2&&x.s<it.e&&it.s<x.e)){const q=person(o);if(q)ad('par',`Par a evitar com ${short(q)}`)}
+  for(const[a2,g]of S.prof?.pares||[])if(it.a===a2&&!prev&&g.includes(id))for(const o of g)if(o!==id&&(!back||o>id)&&its(o,d).some(x=>x.a===a2&&emPar(x,it))){const q=person(o);if(q)ad('par',`Par a evitar com ${short(q)}`)}
   return out;
 }
 const worst=l=>l.reduce((m,x)=>Math.max(m,x[0]),-1);
 function audit(){ // [{id,d,l,m}]
-  countFi();const out=[];for(const p of S.people)for(const d of days()){const seen=new Set();for(const i of its(p.id,d))for(const[l,m]of probe(p,d,i,true))if(l>0&&!seen.has(m)){seen.add(m);out.push({id:p.id,d,l,m})}}
+  countFi();const out=[];for(const p of S.people)for(const d of days()){const seen=new Set();for(const i of its(p.id,d))for(const[l,m]of probe(p,d,i,true))if(l>0&&!seen.has(m)){seen.add(m);out.push({id:p.id,d,l,m,f:!i.au})}}
   for(const p of S.people)if(p.r?.maxH){const s=stats(p);if(s.bm>0)out.push({id:p.id,d:days()[0],l:2,m:`Passa ${hh(s.bm)} das horas e não pode`})}
   for(const d of days())for(const g of surOf(d))out.push({id:null,d,l:2,m:`${g.n} a mais em ${AREA[g.a]}, ${PARTN[g.k]}`});
   return out.sort((a,b)=>b.l-a.l||a.d-b.d)}
@@ -523,7 +524,9 @@ async function autofill(ms,onp,soft){
     for(const d of o)for(const a of mix(['UCIC','INT']))while(miss(d,a,2)>0&&bundle(low,[[d,A('N1',a)]]));
     for(const d of o)for(const a of mix(['UCIC','INT']))one(d,a,low)};
   const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*22};
-  const pairs=(p,d,i)=>{let n=0;for(const[a,g]of S.prof?.pares||[])if(a===i.a&&g.includes(p.id))for(const o of g)if(o!==p.id&&its(o,d).some(x=>x.a===a&&x.s<i.e&&i.s<x.e))n++;return n*20+(p.posts[postOf(i)]===2?40:0)};
+  // custo do que é "a evitar" neste turno (pares, tarde + noite, fim de semana colado às férias...) e do posto de apoio
+  const pairs=(p,d,i)=>probe(p,d,i).reduce((n,[l])=>n+(l===1?PEVI:0),0)+(p.posts[postOf(i)]===2?40:0);
+  const evit=()=>{let n=0;for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au)for(const[l]of probe(p,d,i,true))if(l===1)n++;return n};
   // ajuste: mexe só no que um pedido ou uma ausência obriga, e tapa os buracos com o menor número de trocas
   const adjust=()=>{
     OFFS=S.of?.[S.y*12+S.m]||OFFS;if(!Object.keys(OFFS).length)offsets();init();
@@ -547,7 +550,7 @@ async function autofill(ms,onp,soft){
       if(!done)no.push([p.id,d,'não encontrei troca sem quebrar regras'])}
     for(const p of S.people)for(const d of ds)if(!cell(p.id,d))setCell(p.id,d,{off:'F',ao:1});relabel();return no};
   const nGaps=()=>ds.reduce((x,d)=>x+gapsOf(d).reduce((y,g)=>y+(g.a==='HEMO'||g.a==='PREV'?0:g.n),0),0);
-  const score=()=>nGaps()*5000+ppl.reduce((v,p)=>v+pc(p),0);
+  const PEVI=260,score=()=>nGaps()*5000+evit()*PEVI+ppl.reduce((v,p)=>v+pc(p),0);
   const fixo=(p,d,i)=>isP(i)||i.a==='HEMO'||p.rot===2||(p.pat||[]).some(x=>x.d===wday(T(d))&&(x.c===i.c||x.ou?.c===i.c))||req(p.id,d)?.pr===kind(i);
   if(soft)return adjust();
   while(!runs||performance.now()-t0<ms*.5){S.sc[S.cur].cells=JSON.parse(base);offsets();init();
@@ -560,6 +563,13 @@ async function autofill(ms,onp,soft){
       const o=ppl[Math.random()*ppl.length|0];if(o===p||o.rot===2)continue;const b=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
       if(costOf(o,d,i)<1/0){put(o,d,i);if(pc(p)+pc(o)+pairs(o,d,i)<b)continue;cut(o,d,i)}put(p,d,i)}
     for(const d of ds)for(const g of gapsOf(d))if(g.a!=='HEMO'&&g.a!=='PREV')one(d,g.a,true);
+    const mau=[];for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au&&!fixo(p,d,i)&&probe(p,d,i).some(([l])=>l===1))mau.push([p,d,i]);
+    for(const[p,d,i]of mix(mau).slice(0,12)){if(!its(p.id,d).includes(i)||!probe(p,d,i).some(([l])=>l===1))continue;let ok=false;
+      for(const o of mix(ppl)){if(ok||performance.now()-t0>ms)break;if(o===p||o.rot===2||!o.posts[postOf(i)])continue;const b0=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
+        for(const d2 of mix(ds)){for(const j of its(o.id,d2).filter(j=>j.au&&!fixo(o,d2,j)&&p.posts[postOf(j)])){const b=b0+pairs(o,d2,j);cut(o,d2,j);
+            if(costOf(o,d,i)<1/0){put(o,d,i);if(costOf(p,d2,j)<1/0){put(p,d2,j);if(pc(p)+pc(o)+pairs(o,d,i)+pairs(p,d2,j)<b){ok=true;break}cut(p,d2,j)}cut(o,d,i)}put(o,d2,j)}if(ok)break}
+        if(!ok)put(p,d,i)}
+      await 0}
     onp((performance.now()-t0)/ms);await wait()}
   if(score()>best.s)S.sc[S.cur].cells=JSON.parse(best.c);
   for(const p of S.people)for(const d of ds)if(!cell(p.id,d))setCell(p.id,d,{off:'F',ao:1});relabel();(S.of??={})[S.y*12+S.m]={...OFFS};
@@ -652,7 +662,7 @@ function vHor(){
   </tbody></table></div>
   <div class="leg">${[...POSTS,'REABENS'].map(a=>`<span><span class="c k-${a}">${CODES[a][0]}</span> ${AREA[a]}</span>`).join('')}<span><i class="q v">2</i> certo</span><span><i class="q r">1</i> a menos</span><span><i class="q o">3</i> a mais</span><span><span class="c au">M2</span> preenchido pela app</span><span><i class="rq" style="position:static;display:inline-block"></i> tem um pedido</span></div>
   <p class="sm mut">Toque num dia para ver as faltas e quem pode cobrir. Toque numa célula para mudar o turno. Contorno vermelho: não permitido. Contorno laranja: excecional ou com autorização. Os turnos sem pontos por baixo foram postos à mão ou vieram do PDF: a app nunca lhes mexe.</p>`}
-function vAvi(){const{au}=IDX,b=(l,t,c)=>{const x=au.filter(a=>a.l===l);return`<section><h2 class="${c}">${t} (${x.length})</h2><ul class="li">${x.map(a=>`<li><button class="w" ${a.id?`data-c="${esc(a.id)}|${a.d}"`:`data-day="${a.d}"`}><b>${a.id?esc(short(person(a.id))):'Dotação'}</b>, ${dl(a.d)}<br><span class="mut">${esc(a.m)}</span></button></li>`).join('')||'<li class="mut">Nada a assinalar.</li>'}</ul></section>`};
+function vAvi(){const{au}=IDX,b=(l,t,c)=>{const x=au.filter(a=>a.l===l);return`<section><h2 class="${c}">${t} (${x.length})</h2><ul class="li">${x.map(a=>`<li><button class="w" ${a.id?`data-c="${esc(a.id)}|${a.d}"`:`data-day="${a.d}"`}><b>${a.id?esc(short(person(a.id))):'Dotação'}</b>, ${dl(a.d)}<br><span class="mut">${esc(a.m)}${a.f?'<br>Turno posto à mão, do PDF ou da escala anual: a app não lhe mexe.':''}</span></button></li>`).join('')||'<li class="mut">Nada a assinalar.</li>'}</ul></section>`};
   return b(3,'Não permitidos','bad')+b(2,'Excecionais ou com autorização','warn')+b(1,'A evitar','')}
 function vEqu(){return`<div class="row sp"><h2>Equipa (${S.people.length})</h2><button id="addp">Adicionar pessoa</button></div><p class="mut">Toque num nome para mudar os postos, o horário semanal e as restrições.</p>${[...groups()].map(([g,ps])=>`<section><h3>${esc(g)}</h3><ul class="li">${ps.map(p=>{const s=stats(p);return`<li><button class="w" data-p="${esc(p.id)}"><b>${esc(short(p))}</b> <span class="mut">${String(p.week).replace('.',',')}h/semana</span><br><span class="sm mut">${Object.keys(p.posts).map(a=>AREA[a]+(p.posts[a]===4?' (último recurso)':'')).join(', ')||'Sem postos'}</span></button><span class="sm" style="text-align:right">${s.n} noites<br>${s.w} dias de fim de semana</span></li>`}).join('')}</ul></section>`).join('')}`}
 function vRac(){return`<h2>Enfermeiros necessários por turno</h2><p class="mut">Dotação exata do documento de critérios. Para mudar só um dia, toque nesse dia no horário.</p><div style="overflow-x:auto"><table class="r"><thead><tr><th rowspan="2">Posto</th><th colspan="3">Dia útil</th><th colspan="3">Fim de semana e feriado</th></tr><tr>${'<th>M</th><th>T</th><th>N</th>'.repeat(2)}</tr></thead><tbody>${POSTS.map(a=>`<tr><th>${AREA[a]}</th>${[0,1].map(w=>[0,1,2].map(k=>`<td><input type="number" min="0" max="20" inputmode="numeric" data-need="${a}|${w}|${k}" aria-label="${AREA[a]}, ${w?'fim de semana':'dia útil'}, ${PARTN[k]}" value="${S.need[a][w][k]}"></td>`).join('')).join('')}</tr>`).join('')}</tbody></table></div><div><button id="nreset">Repor valores iniciais</button></div>`}
