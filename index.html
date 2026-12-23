@@ -366,10 +366,16 @@ function countFi(){FI={};for(const p of S.people)for(const d in cells()[p.id]||{
 const lab=(i,d)=>`${i.c}${isP(i)?' (prev.)':''} ${dl(d)}`;
 // devolve [nível, texto]: 3 = não permitido, 2 = excecional ou com autorização da chefia, 1 = a evitar, 0 = pormenor
 // regras gerais: [nome, nível de origem]. O nível muda-se em Definições (S.reg)
-const GR={dn:['Turno logo a seguir a uma noite',3],tn:['Tarde no dia em que sai da noite',2],h11:['Menos de 11 horas entre turnos',2],lg:['Dois turnos de 10 horas ou mais em dias seguidos',3],TN:['Tarde seguida de noite no mesmo dia',1],MN:['Manhã e noite no mesmo dia',2],pm:['Manhã a seguir a prevenção',2],pn:['Noite no dia em que sai de prevenção',2],np:['Prevenção de manhã a seguir a noite',2],n2:['Duas noites seguidas',1],n3:['Três noites seguidas',2],ff:['Fim de semana colado às férias',1],par:['Pares a evitar no mesmo turno',1]};
+const GR={dn:['Turno logo a seguir a uma noite',3],tn:['Tarde no dia em que sai da noite',2],h11:['Menos de 11 horas entre turnos',2],lg:['Dois turnos de 10 horas ou mais em dias seguidos',3],TN:['Tarde seguida de noite no mesmo dia',1],MN:['Manhã e noite no mesmo dia',2],pm:['Manhã a seguir a prevenção',2],pn:['Noite no dia em que sai de prevenção',0],np:['Prevenção de manhã a seguir a noite',2],n2:['Duas noites seguidas',1],n3:['Três noites seguidas',2],ff:['Fim de semana colado às férias',1],par:['Pares a evitar no mesmo turno',1]};
 const NIV=['Permitido','A evitar','Excecional','Não permitido'],LIM={dias:['Dias de trabalho seguidos aceites',5,3,8]};
 const niv=k=>S.reg?.[k]??GR[k][1],lim=k=>S.reg?.[k]??LIM[k][1];
 const emPar=(x,y)=>Math.min(x.e,y.e)-Math.max(x.s,y.s)>60; // a passagem de turno (30 min) não conta
+// Par a evitar: como a chefe faz, dois do grupo podem coincidir se, em cada parte do dia em que estão juntos,
+// houver no posto um colega de fora do grupo (um todo o dia, ou um de manhã e outro de tarde). Nunca três.
+function parMal(a,g,p,d,it,o,x){const s=Math.max(it.s,x.s),e=Math.min(it.e,x.e);let r='';
+  [[480,840],[840,1200],[1200,1950]].forEach(([ps,pe],k)=>{const s1=Math.max(s,ps),e1=Math.min(e,pe);if(r||e1-s1<=60)return;let v=0,t=2;
+    for(const q of S.people)if(q.id!==p.id&&q.id!==o)for(const y of its(q.id,d))if(y.a===a&&!fic(y)){const h=Math.min(y.e,e1)-Math.max(y.s,s1);if(g.includes(q.id)?h>60:h>=(e1-s1)/2){g.includes(q.id)?t++:v++;break}}
+    r=t>2?'três ou mais do grupo juntos':v?'':`${['de manhã','de tarde','de noite'][k]} sem colega mais experiente`});return r}
 function probe(p,d,it,back){
   const out=[],id=p.id,add=(l,m)=>out.push([l,m]),ad=(k,m)=>{if(niv(k))out.push([niv(k),m])},r=p.r||{},prev=isP(it),night=isN(it),A=d*1440+it.s,B=d*1440+it.e;
   const last=Math.floor((B-1)/1440);
@@ -410,7 +416,7 @@ function probe(p,d,it,back){
     const w=wday(T(d)),leave=x=>cell(id,x)?.off in ABS;
     if((w===6&&(leave(d-1)||leave(d+2)))||(w===0&&(leave(d-2)||leave(d+1))))ad('ff','Fim de semana colado às férias');
   }
-  for(const[a2,g]of S.prof?.pares||[])if(it.a===a2&&!prev&&g.includes(id))for(const o of g)if(o!==id&&(!back||o>id)&&its(o,d).some(x=>x.a===a2&&emPar(x,it))){const q=person(o);if(q)ad('par',`Par a evitar com ${short(q)}`)}
+  for(const[a2,g]of S.prof?.pares||[])if(it.a===a2&&!prev&&g.includes(id))for(const o of g)if(o!==id&&(!back||o>id)&&!fic(it)){const x=its(o,d).find(x=>x.a===a2&&!fic(x)&&emPar(x,it)),q=x&&person(o),r=q&&parMal(a2,g,p,d,it,o,x);if(r)ad('par',`Par a evitar com ${short(q)}: ${r}`)}
   return out;
 }
 const worst=l=>l.reduce((m,x)=>Math.max(m,x[0]),-1);
