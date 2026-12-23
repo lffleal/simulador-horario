@@ -426,7 +426,9 @@ function have(d,a,k){let n=0;for(const p of S.people)for(const i of its(p.id,d))
 function fic(i){return i.c==='M1'&&(i.a==='UCIC'||i.a==='INT')}
 function gapsOf(d){const o=[];for(const a of POSTS){const nd=need(d,a);for(let k=0;k<3;k++){if(!nd[k])continue;const m=nd[k]-have(d,a,k);if(m>0)o.push({d,a,k,n:m})}}return o}
 const refs=(d,a)=>S.people.filter(p=>its(p.id,d).some(i=>i.a===a&&fic(i)));
-function surOf(d){const o=[];for(const a of EXATO){const nd=need(d,a);for(let k=0;k<3;k++){const m=have(d,a,k)-nd[k];if(m>0)o.push({d,a,k,n:m})}}return o}
+// máximo por turno: nos postos exatos é o previsto; nos outros (CIC, Reabilitação, Ensinos, Paces) uma pessoa pode ter o turno mais comprido, por isso só a segunda é "a mais"
+const topo=(d,a,k)=>EXATO.has(a)?need(d,a)[k]:Math.max(1,need(d,a)[k]);
+function surOf(d){const o=[];for(const a of POSTS){for(let k=0;k<3;k++){const m=have(d,a,k)-topo(d,a,k);if(m>0)o.push({d,a,k,n:m})}}return o}
 const mins=i=>isP(i)?0:i.e-i.s;
 function stats(p){let h=0,n=0,w=0,pv=0,ab=0,wd=0;const ws=new Set();
   for(const d of days()){const we=isWE(d);if(!we)wd++;const c=cell(p.id,d);if(!we&&c&&(c.off in ABS||(c.fi&&!c.i?.length)))ab++;
@@ -474,6 +476,7 @@ async function autofill(ms,onp,soft){
   const put=(p,d,i)=>{addIt(p.id,d,i);acc(p,d,i,1)},cut=(p,d,i)=>{rmIt(p.id,d,i);acc(p,d,i,-1)};
   const postOf=i=>i.a==='REABENS'?'REAB':i.a;
   const costOf=(p,d,i,low,pat)=>{const post=p.posts[postOf(i)];if(!post||(post===4&&!low&&!pat&&st[p.id].h>st[p.id].t*.75))return 1/0;
+    if(fic(i))return 1/0; // M1 de estatuto (trabalhador-estudante): só a chefe o põe
     const c=cell(p.id,d);if(c?.off)return 1/0; // folgas e ausências marcadas à mão são respeitadas
     if(c?.i?.some(x=>!x.au&&!isP(x)))return 1/0; // turno posto à mão: a app não mexe nem acrescenta nada nesse dia
     const s=st[p.id],over=s.h+mins(i)-s.t,q=req(p.id,d);if(!isP(i)&&!pat&&(over>600||(p.r?.maxH&&over>0)))return 1/0;
@@ -632,7 +635,7 @@ function livreA(c){return !c||c.ao||(c.i?.length&&c.i.every(i=>i.au))}
 // resumo por posto, no topo do quadro: quantos estão de manhã, tarde e noite. Verde certo, vermelho a menos, laranja a mais
 let rp=localStorage.getItem('simhorario.postos')!=='0';
 function resumo(){const ds=days(),cab=`<tr class="grp"><td colspan="${ds.length+4}"><button class="rpb" data-rp="1" aria-expanded="${rp}">${rp?'▾':'▸'} Postos: manhã, tarde, noite</button></td></tr>`;if(!rp)return cab;
-  return cab+POSTS.map(a=>`<tr class="rp"><th class="n"><span>${AREA[a]}</span></th>${ds.map(d=>{const nd=need(d,a),c=[0,1,2].map(k=>{const h=have(d,a,k),n=nd[k];return!n&&!h?['–','']:[h,h<n?'r':h>n&&EXATO.has(a)?'o':'v',n]});
+  return cab+POSTS.map(a=>`<tr class="rp"><th class="n"><span>${AREA[a]}</span></th>${ds.map(d=>{const nd=need(d,a),c=[0,1,2].map(k=>{const h=have(d,a,k),n=nd[k];return!n&&!h?['–','']:[h,h<n?'r':h>topo(d,a,k)?'o':'v',n]});
     return`<td class="${isWE(d)?'we':''}"><button data-day="${d}" aria-label="${AREA[a]}, ${dl(d)}: ${c.map((x,k)=>x[1]?`${PARTN[k]} ${x[0]} de ${x[2]}`:'').filter(Boolean).join(', ')||'não é preciso'}">${c.some(x=>x[1])?c.map(x=>`<i class="q ${x[1]}">${x[0]}</i>`).join(''):''}</button></td>`}).join('')}<td class="h"></td><td class="h"></td><td class="h"></td></tr>`).join('')}
 function vHor(){
   const ds=days(),{au,gp}=IDX,ng=gp.flat().reduce((s,g)=>s+g.n,0),lv={};for(const a of au){const k=a.id+'|'+a.d;lv[k]=Math.max(lv[k]||0,a.l)}
@@ -672,7 +675,7 @@ function edCell(id,d){ed={id,d,a:null,to:d};const p=person(id);if(!p)return;ed.a
   (l.length?`<ul class="li">${l.map((i,n)=>`<li><span>${chip(i)} ${AREA[i.a]}, ${hm(i.s)}–${hm(i.e)}</span><span class="row">${outro[i.a]&&!fic(i)?`<button data-em="${esc(id)}|${d}|${n}">${i.a==='UCIC'?'Emprestar ao Internamento':'Passar para a UCIC'}</button>`:''}${i.au?`<button data-fx="${n}">Fixar</button>`:''}<button data-rm="${n}">Retirar</button></span></li>`).join('')}</ul>`:`<p>${c?.off==='D'?'Descanso':c?.off?esc(ABS[c.off]||'Folga ('+c.off+')'):c?.fi?'Formação':'Sem turno neste dia.'}</p>`)+
   iss.map(a=>`<p class="${a.l===3?'bad':a.l===2?'warn':'mut'}">${esc(a.m)}</p>`).join('')+
   `<h3>Pôr um turno</h3><div class="row seg">${[...POSTS,'REABENS','ECO'].filter(a=>p.posts[a]||(a==='REABENS'&&p.posts.REAB)||ed.all).map(a=>`<button data-ea="${a}" aria-pressed="${a===ed.a}">${AREA[a]}</button>`).join('')}${ed.all?'':'<button data-ea="+">Outros postos</button>'}</div>
-  <div class="row seg">${(ed.more?Object.keys(TIMES):CODES[ed.a]).map(x=>{const i=mk(x,ed.a),w=worst(probe(p,d,i));return`<button data-ec="${x}"><b class="${w===3?'bad':w===2?'warn':''}">${x}</b><small>${hm(i.s)}–${hm(i.e)}</small></button>`}).join('')}${ed.more?'':'<button data-more="1">Outros códigos</button>'}</div>
+  <div class="row seg">${(ed.more?Object.keys(TIMES):outro[ed.a]?[...CODES[ed.a],'M1']:CODES[ed.a]).map(x=>{const i=mk(x,ed.a),w=worst(probe(p,d,i));return`<button data-ec="${x}"><b class="${w===3?'bad':w===2?'warn':''}">${x}</b><small>${fic(i)?'Estatuto estudante':`${hm(i.s)}–${hm(i.e)}`}</small></button>`}).join('')}${ed.more?'':'<button data-more="1">Outros códigos</button>'}</div>
   <h3>Pedido</h3><p class="mut sm">Consulta, aniversário ou outra preferência. Se o mês já estiver preenchido, a app ajusta só o necessário quando fechar esta janela.</p><div class="row seg">${[['MTN','Pede folga'],['M','Não pode de manhã'],['T','Não pode de tarde'],['N','Não pode de noite']].map(([k,t])=>`<button data-qn="${k}" aria-pressed="${k==='MTN'?req(id,d)?.no==='MTN':req(id,d)?.no!=='MTN'&&!!req(id,d)?.no?.includes(k)}">${t}</button>`).join('')}${[['M','manhã'],['T','tarde'],['MT','manhã + tarde'],['N','noite']].map(([k,t])=>`<button data-qp="${k}" aria-pressed="${req(id,d)?.pr===k}">Prefere ${t}</button>`).join('')}</div><input type="text" id="qt" maxlength="80" placeholder="Motivo (opcional)" aria-label="Motivo do pedido" value="${esc(req(id,d)?.n||'')}">
   <h3>Folga ou ausência</h3><div class="row"><label for="eto">Até</label><select id="eto">${e.filter(x=>x>=d).map(x=>`<option value="${x}" ${x===ed.to?'selected':''}>${dl(x)}</option>`).join('')}</select></div>
   <div class="row seg">${['F','Fe','DC','DS','D',...Object.keys(ABS),'Fi'].map(o=>`<button data-off="${o}" aria-pressed="${o==='Fi'?!!c?.fi:c?.off===o}">${o}<small>${{F:'Folga',D:'Descanso',Fe:'Feriado',DC:'Compl.',DS:'Semanal',Fi:'Formação',L:'Férias',LP:'Lic. prol.',A:'Ausência',Cgs:'Comissão',No:'Nojo',G:'Greve'}[o]}</small></button>`).join('')}<button data-off="">Limpar</button></div>`})}

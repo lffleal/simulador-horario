@@ -1,5 +1,5 @@
 // Guarda os ficheiros da app para abrir depressa. Os dados da equipa nunca passam por aqui.
-const CACHE='horario-527fd686',CORE=['./','./config.js','./nuvem.js','./manifest.webmanifest','./icon-192.png'];
+const CACHE='horario-1c2d1736',CORE=['./','./config.js','./nuvem.js','./manifest.webmanifest','./icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('horario-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
