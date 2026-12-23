@@ -41,27 +41,31 @@ const trTxt=(E,t,eu)=>{const o=t.de===eu?t.para:t.de,dou=t.de===eu?t.da:t.por,fa
 const trFrase=(E,t)=>t.por.length?`<b>${nEq(E,t.de)}</b> trocou <b>${rng(t.da)}</b> por <b>${rng(t.por)}</b> com <b>${nEq(E,t.para)}</b>`:`<b>${nEq(E,t.de)}</b> passou <b>${rng(t.da)}</b> a <b>${nEq(E,t.para)}</b>`;
 const quando=t=>t.emR?new Date(t.emR).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'agora';
 const nomesE=()=>EQ?eEq():{n:Object.fromEntries(S.people.map(p=>[p.id,short(p)])),mal:Object.fromEntries(Object.entries(S.htr||{}).filter(x=>x[1]===2))};
+// quem administra: fica escrito nas trocas que regista ou aceita em vez de um colega
+const donoId=()=>donos?.find(x=>x.papel==='dono')?.pessoa||null,adm=()=>!EQ?.so&&dono();
+const quemVal=(E,t)=>{const a=t.val&&t.val!=='admin'?`${nEq(E,t.val)} (administrador)`:'administrador',A=nEq(E,t.de),B=nEq(E,t.para);
+  return t.estado==='pedida'?`Proposta por ${A}. À espera de ${B}`:t.estado==='cancelada'?`Cancelada por ${A}`:t.estado==='recusada'?`Proposta por ${A}, recusada por ${t.val?a:B}`:t.em&&t.em===t.emR?`Registada por ${a}`:`Proposta por ${A}, aceite por ${t.val?a:B}`};
 const btHist=()=>`<button id="hist">Histórico de trocas${aceites().length?` (${aceites().length})`:''}</button>`;
-function edHist(){open(()=>{const E=nomesE(),eu=EQ?.eu,l=TR.filter(t=>t.estado==='aceite'||(eu&&t.estado!=='pedida'&&(t.de===eu||t.para===eu))).sort((a,b)=>b.emR-a.emR);
-  return head('Histórico de trocas','A mais recente primeiro')+`<ul class="li">${l.map(t=>`<li><span>${trFrase(E,t)}<br><span class="sm ${E.mal[t.id]?'bad':'mut'}">${t.estado==='recusada'?'Recusada':t.estado==='cancelada'?'Cancelada':E.mal[t.id]?'Não entrou: a escala já tinha mudado':'Feita'}, ${quando(t)}</span></span></li>`).join('')||'<li class="mut">Ainda não há trocas.</li>'}</ul>`})}
+function edHist(){open(()=>{const E=nomesE(),eu=EQ?.eu,g=adm(),pd=g?TR.filter(t=>t.estado==='pedida'):[],l=TR.filter(t=>t.estado==='aceite'||(eu&&t.estado!=='pedida'&&(t.de===eu||t.para===eu))).sort((a,b)=>b.emR-a.emR);
+  return head('Histórico de trocas','A mais recente primeiro')+(pd.length?`<h3>À espera de resposta</h3><ul class="li">${pd.map(t=>`<li style="flex-direction:column;align-items:stretch;gap:8px"><span>${trFrase(E,t).replace('</b> trocou <b>','</b> quer trocar <b>').replace('</b> passou <b>','</b> quer passar <b>')}<br><span class="sm mut">${quemVal(E,t)}</span></span><span class="row"><button class="pri" data-eq="aceite|${esc(t.id)}|h">Validar já</button><button data-eq="recusada|${esc(t.id)}|h">Recusar</button></span></li>`).join('')}</ul><h3>Feitas</h3>`:'')+`<ul class="li">${l.map(t=>`<li><span>${trFrase(E,t)}<br><span class="sm ${E.mal[t.id]?'bad':'mut'}">${quemVal(E,t)}, ${E.mal[t.id]?'mas não entrou: a escala já tinha mudado, ':''}${quando(t)}</span></span></li>`).join('')||'<li class="mut">Ainda não há trocas.</li>'}</ul>`})}
 // troca feita diretamente por quem gere a app: fica no mesmo registo e entra pelo mesmo caminho
-async function trDireta(t){try{await NV.eq.regista(t);toast('Troca feita. Está no histórico.')}catch(e){console.error(e);toast('Não ficou guardado. Verifique a ligação e tente outra vez.')}}
+async function trDireta(t){try{await NV.eq.regista({...t,val:donoId()||'admin'});toast('Troca feita. Está no histórico.')}catch(e){console.error(e);toast('Não ficou guardado. Verifique a ligação e tente outra vez.')}}
 document.addEventListener('click',e=>{if(e.target.closest('#hist'))edHist()});
 function rEq(){rEq0();sino()}
 function rEq0(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textContent=MONTHS[S.m][0].toUpperCase()+MONTHS[S.m].slice(1)+' '+S.y;
   if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
   const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu);
   const dup=Object.keys(E.x).map(Number).filter(d=>d>=hj&&E.x[d]===eu&&eDup(E,d,eu)).sort((a,b)=>a-b).filter((d,i,l)=>l[i-1]!==d-1);
-  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}${btFest()}</div>
-  ${rec.map(t=>{const ok=trVale(E,t)&&[...t.da,...t.por].every(d=>d>=hj);return`<div class="demo dxa"><p><b>${nEq(E,t.de)} propõe uma troca</b></p><p>${trTxt(E,t,eu)}</p>${ok?(segue(E,eu,t.da,t.por)?'<p class="warn">Fica com dias seguidos.</p>':''):'<p class="mut">Já não é possível: a escala mudou.</p>'}<div class="row">${ok?`<button class="pri" data-eq="aceite|${esc(t.id)}">Aceitar</button>`:''}<button data-eq="recusada|${esc(t.id)}">Recusar</button></div></div>`}).join('')}
+  $('#main').innerHTML=`${EQ.adm?`<div class="demo"><p><b>Está a registar uma troca por ${nEq(E,eu)}.</b> Entra logo na escala e fica escrito que foi o administrador.</p></div>`:''}<h2>${window.__HD?'Escala e trocas':'Hemodinâmica'}</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p><div class="row">${btHist()}${btFest()}</div>
+  ${rec.map(t=>{const ok=trVale(E,t)&&[...t.da,...t.por].every(d=>d>=hj);return`<div class="demo dxa"><p><b>${nEq(E,t.de)} propõe uma troca</b></p><p>${trTxt(E,t,EQ.adm?0:eu)}</p>${ok?(segue(E,eu,t.da,t.por)?'<p class="warn">Fica com dias seguidos.</p>':''):'<p class="mut">Já não é possível: a escala mudou.</p>'}<div class="row">${ok?`<button class="pri" data-eq="aceite|${esc(t.id)}">Aceitar</button>`:''}<button data-eq="recusada|${esc(t.id)}">Recusar</button></div></div>`}).join('')}
   ${dup.map(d=>`<div class="demo dxa row sp"><p><b>Está em duplicado: ${rng(bloco(E,eu,d).filter(x=>eDup(E,x,eu)))}.</b> Falta um colega nesse dia.</p><button class="pri" data-eqd="${d}">Trocar</button></div>`).slice(0,3).join('')}
-  ${env.length?`<h3>À espera de resposta</h3><ul class="li">${env.map(t=>`<li><span>${trTxt(E,t,eu)}</span><button data-eq="cancelada|${esc(t.id)}">Cancelar</button></li>`).join('')}</ul>`:''}
+  ${env.length?`<h3>À espera de resposta</h3><ul class="li">${env.map(t=>`<li><span>${trTxt(E,t,EQ.adm?0:eu)}</span><button data-eq="cancelada|${esc(t.id)}">Cancelar</button></li>`).join('')}</ul>`:''}
   <div class="row sp"><h3>Escala do mês</h3><label class="ck"><input type="checkbox" id="eqm" ${soMeus?'checked':''}>Só os meus dias</label></div>
   <ul class="li eql">${ds.map(d=>{const o=E.d[d]||{},ids=Object.keys(o).sort((a,b)=>(b===eu)-(a===eu)||nEq(E,a).localeCompare(nEq(E,b))),meu=!!o[eu];if(soMeus&&!meu)return'';const std=cod(hdDay(d)),dp=E.x[d]&&eDup(E,d,E.x[d]),f=2-nNoite(E,d);
     return`<li class="${isWE(d)?'we ':''}${d===hj?'hj ':''}"><span class="dd"><b>${d-ds[0]+1}</b> ${isHoliday(T(d))?'fer.':WD[wday(T(d))]}</span><span class="nn">${ids.map(id=>`<span class="pe${id===eu?' eu':''}${dp&&E.x[d]===id?' du':''}">${nEq(E,id)}${o[id]!==std?` <small>${esc(itens(o[id]).map(i=>i.c).join(' + '))}</small>`:''}</span>`).join('')}${f>0?`<span class="${dp?'mut':'bad'}">falta ${f===1?'um colega':'dois colegas'}</span>`:''}</span>${meu&&d>=hj?`<button data-eqd="${d}">Trocar</button>`:''}</li>`}).join('')||'<li class="mut">Sem dias neste mês.</li>'}</ul>
   <p class="sm mut">Nos dias úteis: sala das 8h às 18h e prevenção até às 8h. Ao fim de semana e feriados: prevenção de 24 h. Roxo: em duplicado.</p>
   ${eqFim()}`}
-const eqFim=()=>EQ.so?`<section style="margin-top:18px"><p class="mut">Entrou como ${esc(NV.user()?.email||'')}.</p><div class="row"><button data-g="out">Sair</button></div></section>`:'<div class="row" style="margin-top:18px"><button data-eqx="1">Voltar ao horário completo</button></div>';
+const eqFim=()=>EQ.so?`<section style="margin-top:18px"><p class="mut">Entrou como ${esc(NV.user()?.email||'')}.</p><div class="row"><button data-g="out">Sair</button></div></section>`:`<div class="row" style="margin-top:18px"><button data-eqx="1">${EQ.adm&&window.__HD?'Voltar às minhas trocas':window.__HD?'Abrir o horário completo':'Voltar ao horário completo'}</button>${window.__HD&&!EQ.adm?'<button id="rgt">Registar troca</button>':''}</div>`;
 // proposta: dia(s) meus, colega e dia(s) dele em troca
 function opcoes(E,eu,da){const hj=eqHoje(),o=[],sig=l=>l.map(d=>+isWE(d)).join(''),so1=da.length===1,sex=wday(T(da[0]))===5;
   for(const q in E.n){if(q===eu||da.some(d=>E.d[d]?.[q]))continue;const l=[],vis=new Set();
@@ -70,24 +74,28 @@ function opcoes(E,eu,da){const hj=eqHoje(),o=[],sig=l=>l.map(d=>+isWE(d)).join('
     l.sort((a,b)=>a.s-b.s||Math.abs(a.y[0]-da[0])-Math.abs(b.y[0]-da[0]));o.push({q,l:l.slice(0,12),k:l.length?l[0].s*1e3+Math.abs(l[0].y[0]-da[0]):1e6})}
   return o.sort((a,b)=>a.k-b.k)}
 function edEq(d,todo=true){const E=eEq(),eu=EQ.eu,dup=eDup(E,d,eu),b=bloco(E,eu,d).filter(x=>x>=eqHoje()&&eDup(E,x,eu)===dup),da=todo&&b.length>1?b:[d];EP={d,da,l:opcoes(E,eu,da)};
-  open(()=>head('Propor uma troca',`${rng(da)}${dup?', em duplicado':''}`)+`${b.length>1?`<div class="row seg"><button data-eqb="1" aria-pressed="${da.length>1}">${rng(b)}</button><button data-eqb="0" aria-pressed="${da.length===1}">Só ${dl(d)}</button></div>`:''}<p>${dup?'O colega fica com o lugar que falta e eu continuo nesse dia.':'O colega fica com o meu lugar.'} Escolha o que faço em troca. A troca só entra quando o colega aceitar.</p>
-  <ul class="li">${EP.l.map((x,n)=>`<li style="flex-direction:column;align-items:stretch;gap:6px"><b>${nEq(E,x.q)}</b><span class="row" style="flex-wrap:nowrap"><select id="ep${n}" style="flex:1;width:auto;min-width:0" aria-label="Em troca, com ${nEq(E,x.q)}">${x.l.map((y,m)=>`<option value="${m}">por ${rng(y.y)}${y.s?' (dias seguidos)':''}</option>`).join('')}<option value="-1">sem nada em troca</option></select><button class="pri" data-eqp="${n}">Propor</button></span></li>`).join('')||'<li>Não há colegas livres nesse dia.</li>'}</ul>`)}
+  open(()=>head(EQ.adm?'Registar uma troca':'Propor uma troca',`${rng(da)}${dup?', em duplicado':''}`)+`${b.length>1?`<div class="row seg"><button data-eqb="1" aria-pressed="${da.length>1}">${rng(b)}</button><button data-eqb="0" aria-pressed="${da.length===1}">Só ${dl(d)}</button></div>`:''}<p>${EQ.adm?`O colega fica com ${dup?'o lugar que falta':'o lugar de '+nEq(E,eu)}. Escolha o que ${nEq(E,eu)} faz em troca. A troca entra logo.`:`${dup?'O colega fica com o lugar que falta e eu continuo nesse dia.':'O colega fica com o meu lugar.'} Escolha o que faço em troca. A troca só entra quando o colega aceitar.`}</p>
+  <ul class="li">${EP.l.map((x,n)=>`<li style="flex-direction:column;align-items:stretch;gap:6px"><b>${nEq(E,x.q)}</b><span class="row" style="flex-wrap:nowrap"><select id="ep${n}" style="flex:1;width:auto;min-width:0" aria-label="Em troca, com ${nEq(E,x.q)}">${x.l.map((y,m)=>`<option value="${m}">por ${rng(y.y)}${y.s?' (dias seguidos)':''}</option>`).join('')}<option value="-1">sem nada em troca</option></select><button class="pri" data-eqp="${n}">${EQ.adm?'Registar':'Propor'}</button></span></li>`).join('')||'<li>Não há colegas livres nesse dia.</li>'}</ul>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-eq],[data-eqd],[data-eqb],[data-eqp],[data-eqx],[data-eqo],[data-eqs]');if(!b)return;const v=b.dataset;
-  if(v.eqx){EQ=null;document.body.classList.remove('eqp');return render()}
-  if(v.eqo){EQ={eu:v.eqo};document.body.classList.add('eqp');render();return scrollTo(0,0)}
+  if(v.eqx){if(window.__HD&&!EQ.adm)return location.assign('./');EQ=window.__HD&&donoId()?{eu:donoId()}:null;if(EQ){render();return scrollTo(0,0)}document.body.classList.remove('eqp');return render()}
+  if(v.eqo){EQ={eu:v.eqo,...(v.adm?{adm:1}:{})};dlg.close();document.body.classList.add('eqp');render();return scrollTo(0,0)}
   if(v.eqd)return edEq(+v.eqd);if(v.eqb)return edEq(EP.d,v.eqb==='1');
-  if(v.eqs){try{await navigator.share({text:v.eqs,url:location.href.split(/[?#]/)[0]})}catch(x){}return}
+  if(v.eqs){try{await navigator.share({text:v.eqs,url:urlHD()})}catch(x){}return}
   b.disabled=true;try{
-    if(v.eq){const[s,id]=v.eq.split('|');if(s==='aceite'&&!trVale(eEq(),TR.find(t=>t.id===id)))return toast('Já não é possível: a escala mudou.');await NV.eq.muda(id,s);toast(s==='aceite'?'Troca feita. A escala já mudou.':s==='recusada'?'Troca recusada.':'Proposta cancelada.')}
+    if(v.eq){const[s,id,h]=v.eq.split('|'),tr=TR.find(t=>t.id===id),por=adm()&&(h||EQ?.adm)&&s!=='cancelada'&&tr?.para!==donoId();if(s==='aceite'&&!trVale(eEq(),tr))return toast('Já não é possível: a escala mudou.');await NV.eq.muda(id,s,por?donoId()||'admin':0);if(h&&dlg.open)again();toast(s==='aceite'?'Troca feita. A escala já mudou.':s==='recusada'?'Troca recusada.':'Proposta cancelada.')}
     else if(v.eqp){const x=EP.l[+v.eqp],m=+$('#ep'+v.eqp).value,t={de:EQ.eu,para:x.q,da:EP.da,por:m<0?[]:x.l[m].y},E=eEq();
       if(TR.some(o=>o.estado==='pedida'&&o.de===t.de&&o.para===t.para&&same(o.da,t.da)&&same(o.por,t.por)))return toast('Esta proposta já foi enviada.');
+      if(EQ.adm){dlg.close();return await trDireta(t)}
       await NV.eq.propor(t);render();const tx=`Propus-te uma troca na Hemodinâmica: ${rng(t.da)}${t.por.length?' por '+rng(t.por):''}. Abre a app para responder.`;
       open(()=>head('Proposta enviada')+`<p>${nEq(E,x.q)} vê a proposta quando abrir a app. A app não envia avisos, por isso convém dizer-lhe.</p>${navigator.share?`<div class="row"><button class="pri" data-eqs="${esc(tx)}">Avisar o colega</button></div>`:''}`)}
   }catch(x){console.error(x);toast(x?.code==='permission-denied'?'Sem permissão para fazer isto.':'Não ficou guardado. Verifique a ligação e tente outra vez.')}finally{b.disabled=false}});
 document.addEventListener('change',e=>{if(e.target.id==='eqm'){soMeus=e.target.checked;render()}});
 // no separador Hemodinâmica do horário completo
+const urlHD=()=>new URL('./hemodinamica/',document.baseURI).href;
+function edReg(){open(()=>head('Registar uma troca','De quem é o turno a trocar?')+`<div class="row seg">${S.people.filter(p=>p.posts.HEMO).map(p=>`<button data-eqo="${esc(p.id)}" data-adm="1">${esc(short(p))}</button>`).join('')}</div><p class="mut">Para trocas combinadas fora da app. Entra logo, sem esperar pelo colega.</p>`)}
+document.addEventListener('click',e=>{if(e.target.closest('#rgt'))edReg()});
 function eqHem(){if(!trOk||!eqOk)return'';const eu=donos?.find(x=>x.papel==='dono')?.pessoa,n=TR.filter(t=>t.estado==='pedida'&&t.para===eu).length;
-  return`<div class="row">${btHist()}${btFest()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}</div>`}
+  return`<div class="row">${btHist()}${btFest()}${eu&&person(eu)?`<button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button>`:''}<button id="rgt">Registar troca</button></div>`}
 
 /* ---------- festas e escala base ---------- */
 const btFest=()=>'<button id="fest">Festas e escala base</button>';
@@ -122,7 +130,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#fest,[data-fa],
 var VN=false,VT=null;
 const vKey=()=>'simhorario.visto.'+(NV.user()?.uid||''),visto=()=>{let v=+localStorage.getItem(vKey());if(!v){v=Date.now();localStorage.setItem(vKey(),v)}return v};
 // lista de novidades: [texto, botão, novo]. As que pedem resposta contam até serem tratadas; as outras só até serem vistas
-function novas(desde=visto()){const o=[],meu=EQ?.eu||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
+function novas(desde=visto()){const o=[],meu=(!EQ?.adm&&EQ?.eu)||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
   if(!EQ&&simples()&&!verCh||verCh&&!EQ){for(const t of aceites().reverse())for(const[id,d,m]of S?.hav?.[t.id]||[])if(person(id)&&t.emR>Date.now()-30*864e5)o.push([`<b>Uma troca da Hemodinâmica mexeu no horário.</b><br>${esc(short(person(id)))} passou a fazer Hemodinâmica ${dl(d)}: ${esc(m)}.`,`<button data-c="${esc(id)}|${d}">Ver</button>`,t.emR>desde?1:0]);return o}
   if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,'<button class="pri" data-sn="t">Responder</button>',1]);
   const max=Date.now()-14*864e5;for(const t of TR.filter(t=>t.emR>max&&(t.estado==='aceite'||t.estado==='recusada'&&t.de===meu)).sort((a,b)=>b.emR-a.emR).slice(0,15))o.push([`${t.estado==='recusada'?`<b>${nEq(E,t.para)}</b> recusou a sua proposta: `:''}${trFrase(E,t)}<br><span class="sm mut">${quando(t)}</span>`,'',t.emR>desde?1:0]);

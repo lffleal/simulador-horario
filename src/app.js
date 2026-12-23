@@ -376,7 +376,7 @@ function vSim(){const{au,gp}=IDX,ds=days(),lv={};for(const x of au){const k=x.id
   const ng=gp.flat().reduce((s,g)=>s+g.n,0),nr=au.filter(x=>x.l>1).length,sair='<div class="row" style="margin-top:22px"><button data-g="out">Sair</button></div>';
   const volta=verCh?'<div class="demo row sp"><p><b>Está a ver como a chefe.</b> O que mudar aqui muda mesmo o horário.</p><button class="pri" data-sv="0">Voltar</button></div>':'';
   if(!S.people.length)return volta+'<h2>O horário ainda não está pronto</h2><p>Volte daqui a pouco ou fale com quem gere a app.</p>'+sair;
-  return`${volta}<div class="row" id="tools"><button class="pri" id="auto">Preencher automaticamente</button><button id="un" ${undo.length?'':'disabled'}>Anular</button><button id="pd">PDF</button></div>
+  return`${volta}<div class="row" id="tools"><button class="pri" id="auto">Preencher automaticamente</button><button id="un" ${undo.length?'':'disabled'}>Anular</button>${hasAu()?'<button id="clm">Limpar</button>':''}<button id="pd">PDF</button></div>
   <div class="kpi"><button data-go="gaps"><b class="${ng?'bad':''}">${ng}</b>por cobrir</button><button data-go="rev"><b class="${nr?'warn':''}">${nr}</b>a rever</button></div>
   <p class="mut">Toque no dia de uma pessoa para mudar o turno, marcar um pedido ou férias.</p>${grelha(lv)}
   <details><summary>O que querem dizer as cores</summary><div class="leg">${[...POSTS,'REABENS'].map(x=>`<span><span class="c k-${x}">${CODES[x][0]}</span> ${AREA[x]}</span>`).join('')}<span><i class="q v">2</i> certo</span><span><i class="q r">1</i> a menos</span><span><i class="q o">3</i> a mais</span>${ds.some(d=>S.hdx?.[d]&&dupl(S.hdx[d],d))?'<span class="dx"><span class="c">MT9</span> falta um colega</span>':''}</div></details>${verCh?'':sair}`}
@@ -402,7 +402,7 @@ const web=()=>typeof gate==='function';
 function vGua(){return`${web()?vAcc():`<section><h2>Guardar</h2>${on?'<p><b>O horário está guardado online.</b> Abre igual em qualquer aparelho com a sua conta Claude.</p>':DB&&remote&&!S.demo?'<p><b>Por agora, o trabalho está só neste aparelho.</b> Se o guardar online, vão os nomes, turnos, ausências e regras da equipa, e só o dono da app e quem for Editor os vê.</p><div class="row"><button class="pri" id="gon">Guardar online</button></div>':`<p>${saveOk?'O trabalho fica guardado neste aparelho e neste navegador.':'<b class="bad">Este navegador não deixa guardar.</b> Copie a cópia de segurança antes de sair.'}</p>`}</section>`}
  ${dono()?`<section><h2>Cópia de segurança</h2><p>Contém os dados da equipa: partilhe-a só com quem os deve ver.</p><div class="row">${canDl()?'<button id="bk">Descarregar cópia</button>':''}<button id="cpb">Copiar como texto</button><label class="file"><input type="file" id="rst" accept=".json,application/json">Abrir uma cópia</label></div>
  <details><summary>Colar uma cópia em texto</summary><textarea id="rtx" rows="3" aria-label="Texto da cópia de segurança"></textarea><div class="row"><button id="rgo">Abrir texto colado</button></div></details></section>`:''}
- <section><h2>Recomeçar</h2><div class="row"><button id="clm">Limpar este mês</button>${web()?'':'<button id="wipe">Apagar tudo neste aparelho</button>'}</div></section>`}
+ <section><h2>Recomeçar</h2><div class="row"><button id="clm">Limpar a proposta da app</button><button id="clt">Apagar também os postos à mão</button>${web()?'':'<button id="wipe">Apagar tudo neste aparelho</button>'}</div></section>`}
 const expDlg=()=>open(()=>head('Descarregar',$('#mlabel').textContent)+`<div class="row">${canDl()?'<button class="pri" id="pd">PDF</button><button id="xl">Excel com cores</button>':''}<button id="cpt">Copiar tabela</button>${inClaude()?'':'<button id="prt">Imprimir</button>'}</div>`);
 
 /* ---------- janelas ---------- */
@@ -464,6 +464,9 @@ async function importHD(f,base){try{toast('A ler a escala da Hemodinâmica…');
   HDF=r;if(base){r.base=1;return dlgBase(l)}open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
   }catch(e){console.error(e);toast('Não consegui ler esta escala: '+e.message)}}
 const isHD=i=>i.a==='HEMO'||isP(i);
+// limpar o mês: sai o que a app pôs; com tudo=1 saem também os turnos postos à mão. Hemodinâmica, ausências e pedidos ficam sempre
+function limpaMes(tudo){let n=0;change(()=>{for(const p of S.people)for(const d of days()){const c=cell(p.id,d);if(!c)continue;const fica=(c.i||[]).filter(i=>tudo?isHD(i)&&!i.au:!i.au),off=c.off&&!c.ao&&(!tudo||c.off in ABS);if(fica.length===(c.i||[]).length&&!!off===!!c.off)continue;n++;
+  const x={...c};delete x.ao;if(!off)delete x.off;if(fica.length)x.i=fica;else delete x.i;setCell(p.id,d,x.off||x.i||x.fi?x:null)}});return n}
 function setHD(id,d,l){const rest=its(id,d).filter(o=>!o.au&&!isHD(o)),c=cell(id,d);if(c?.off&&!c.ao&&!l.length)return;setCell(id,d,{...(c?.fi?{fi:1}:{}),i:[...rest,...l].sort((a,b)=>a.s-b.s)})}
 // roda da Hemodinâmica: 4 equipas à vez, um lugar por dia útil e sexta a domingo juntos. Na equipa incompleta, o 2.º lugar roda por "vez" (null = duplicado)
 function rodaAno(y){const R=S.prof?.roda;if(!R)return[];let d=Date.parse(R.dia)/dayMs,s=0,r=0;const o=[],a=D(y,0,1),z=D(y,11,31);
@@ -634,7 +637,7 @@ document.addEventListener('click',async e=>{
   else if(i==='auto'&&!S.demo&&!v.go&&hasAu())ask('Refazer o mês todo?','Os turnos postos à mão ou vindos do PDF não mudam. Os que a app pôs vão mudar quase todos. Para cumprir só um pedido ou uma ausência, basta marcá-lo no dia da pessoa: a app ajusta sozinha.','Refazer tudo',()=>{const x=$('#auto');x.dataset.go=1;x.click()});
   else if(i==='auto'){busy=true;const u=snap();b.disabled=true;b.textContent='A preencher… 0%';tab='hor';
     try{await autofill(8000,p=>b.textContent=`A preencher… ${Math.round(p*100)}%`);undo.push(u);redo=[];S.touched=1;save()}catch(x){console.error(x);[S.sc,S.cur,S.needDay,S.req,S.hol,S.hdx,S.hdb]=JSON.parse(u);toast('Não consegui preencher: '+x.message)}
-    busy=false;render();const l=IDX.gp.flat(),q=f=>l.filter(f).reduce((s,g)=>s+g.n,0),h=q(g=>g.a==='HEMO'||g.a==='PREV'),n=q(()=>1)-h;toast((n?`Preenchido. Por cobrir para não quebrar regras: ${n}.`:'Preenchido. Os postos estão cobertos.')+(h?` Na escala da Hemodinâmica e prevenções ainda faltam ${h}: complete no separador Hemodinâmica.`:''))}
+    busy=false;render();const l=IDX.gp.flat(),q=f=>l.filter(f).reduce((s,g)=>s+g.n,0),h=q(g=>g.a==='HEMO'||g.a==='PREV'),n=q(()=>1)-h;toast((n?`Preenchido. Por cobrir para não quebrar regras: ${n}.`:'Preenchido. Os postos estão cobertos.')+(h?` Na escala da Hemodinâmica e prevenções ainda faltam ${h}: ${simples()?'os colegas resolvem nas trocas':'complete no separador Hemodinâmica'}.`:''))}
   else if(i==='rgx')expRules();
   else if(i==='gon')goOnline();
   else if(i==='xl'){dlg.close();excel()}else if(i==='bk')saveFile(fn()+'-copia.json',JSON.stringify(S),'application/json');
@@ -643,7 +646,8 @@ document.addEventListener('click',async e=>{
   else if(i==='rgo')rst($('#rtx').value);
   else if(i==='exp')expDlg();
   else if(i==='prt'){dlg.close();tab='hor';render();setTimeout(()=>print(),50)}
-  else if(i==='clm')ask('Limpar este mês?','Retira turnos, folgas e ausências do mês neste cenário. Pode anular.','Limpar',()=>change(()=>{for(const p of S.people)for(const d of days())setCell(p.id,d,null)}));
+  else if(i==='clm')ask('Limpar a proposta da app?','Retira só os turnos e folgas que a app pôs neste mês. Ficam os turnos da Hemodinâmica, os postos à mão, as férias e ausências e os pedidos. Pode anular.','Limpar',()=>{const n=limpaMes();toast(n?'Proposta retirada. O que foi posto à mão ficou.':'Não havia nada posto pela app.')});
+  else if(i==='clt')ask('Apagar também os turnos postos à mão?','Retira todos os turnos e folgas do mês, incluindo os postos à mão e os do PDF. Ficam a Hemodinâmica, as férias e ausências e os pedidos. Pode anular.','Apagar',()=>limpaMes(1));
   else if(i==='wipe')ask('Apagar tudo?','Apaga a equipa e todos os horários guardados neste aparelho. Não se pode anular.','Apagar tudo',async()=>{undo=[];redo=[];await demo();save();tab='hor';render()});
 });
 document.addEventListener('change',async e=>{const t=e.target,v=t.dataset;
