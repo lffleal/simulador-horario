@@ -15,6 +15,12 @@ service cloud.firestore {
       allow get: if conta() && request.auth.token.email == email;
       allow read, write: if dono();
     }
+    // quem cria conta fica à espera; só o dono vê os pedidos e escolhe o perfil
+    match /pedidos/{email} {
+      allow get, create: if conta() && request.auth.token.email == email
+        && (request.method == 'get' || request.resource.data.keys().hasOnly(['nome', 'em']) && request.resource.data.nome is string && request.resource.data.nome.size() <= 60 && request.resource.data.em == request.time);
+      allow read, write: if dono();
+    }
     match /hemo/{ano} {
       allow read: if equipa() || hemo();
       allow write: if equipa();
