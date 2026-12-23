@@ -590,7 +590,7 @@ document.addEventListener('click',async e=>{
   else if(v.hm){hm_=v.hm;render()}
   else if(v.hc){const[p,d]=v.hc.split('|');change(()=>hdTap(p,+d))}
   else if(v.x)edX(+v.x);
-  else if(v.xs){const x=ed.l[v.xs],y=x.l[+$('#xs'+v.xs).value],run=ed.run;change(()=>{if(run.c)for(const d of run.ds){setHD(run.id,d,[]);delete S.hdb[d]}for(const d of y){setHD(x.q.id,d,[]);setHD(run.id,d,hdDay(d));if(S.hdb[d]===x.q.id)delete S.hdb[d]}for(const d of run.ds)setHD(x.q.id,d,hdDay(d))});dlg.close();toast(`${short(x.q)} faz ${rng(run.ds)}; ${short(person(run.id))} faz ${rng(y)}.`)}
+  else if(v.xs){const x=ed.l[v.xs],y=x.l[+$('#xs'+v.xs).value],run=ed.run;if(web()&&on&&trOk&&eqOk){dlg.close();return trDireta({de:run.id,para:x.q.id,da:run.ds,por:y})}change(()=>{if(run.c)for(const d of run.ds){setHD(run.id,d,[]);delete S.hdb[d]}for(const d of y){setHD(x.q.id,d,[]);setHD(run.id,d,hdDay(d));if(S.hdb[d]===x.q.id)delete S.hdb[d]}for(const d of run.ds)setHD(x.q.id,d,hdDay(d))});dlg.close();toast(`${short(x.q)} faz ${rng(run.ds)}; ${short(person(run.id))} faz ${rng(y)}.`)}
   else if(i==='hdgo')applyHD();
   else if(v.carn){const[d,x]=v.carn.split('|');change(()=>{setHol(+d,+x);(S.carn??={})[d]=1});toast(+x?'Fica como feriado.':'Fica como dia útil. Preencha de novo para cobrir os postos desse dia.')}
   else if(v.em){const[id,d,n]=v.em.split('|'),p=person(id),c=cell(id,+d);change(()=>setCell(id,+d,{...c,i:c.i.map((x,k)=>{if(k!==+n)return x;const{au,em,...y}=x,to=outro[x.a];return{...y,a:to,...(p.posts[to]?{}:{em:1})}})}));again();toast(`${short(p)} fica em ${AREA[its(id,+d)[+n].a]} neste dia.`)}
