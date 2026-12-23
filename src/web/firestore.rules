@@ -3,8 +3,34 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function conta() { return request.auth != null && request.auth.token.email_verified == true; }
     function dono() { return conta() && request.auth.token.email == 'EMAIL_DO_DONO'; }
-    function equipa() { return dono() || (conta() && exists(/databases/$(db)/documents/acesso/$(request.auth.token.email))); }
+    function ficha() { return /databases/$(db)/documents/acesso/$(request.auth.token.email); }
+    function papel() { return get(ficha()).data.get('papel', ''); }
+    // horário completo: dono e chefia
+    function equipa() { return dono() || (conta() && exists(ficha()) && papel() != 'hemo'); }
+    // só a escala da Hemodinâmica
+    function hemo() { return conta() && exists(ficha()) && papel() == 'hemo'; }
+    function eu() { return get(ficha()).data.pessoa; }
     match /horario/{doc} { allow read, write: if equipa(); }
-    match /acesso/{email} { allow read, write: if dono(); }
+    match /acesso/{email} {
+      allow get: if conta() && request.auth.token.email == email;
+      allow read, write: if dono();
+    }
+    match /hemo/{ano} {
+      allow read: if equipa() || hemo();
+      allow write: if equipa();
+    }
+    match /trocas/{t} {
+      allow read: if equipa() || hemo();
+      allow write: if equipa();
+      allow create: if hemo() && request.resource.data.de == eu() && request.resource.data.para is string
+        && request.resource.data.para != eu() && request.resource.data.estado == 'pedida' && request.resource.data.em == request.time
+        && request.resource.data.keys().hasOnly(['de', 'para', 'da', 'por', 'estado', 'em'])
+        && request.resource.data.da is list && request.resource.data.da.size() in [1, 2, 3, 4]
+        && request.resource.data.por is list && request.resource.data.por.size() <= 4;
+      allow update: if hemo() && resource.data.estado == 'pedida' && request.resource.data.emR == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'emR'])
+        && ((resource.data.para == eu() && request.resource.data.estado in ['aceite', 'recusada'])
+          || (resource.data.de == eu() && request.resource.data.estado == 'cancelada'));
+    }
   }
 }

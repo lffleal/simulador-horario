@@ -32,7 +32,7 @@ const days=()=>{const a=D(S.y,S.m,1),b=D(S.y,S.m+1,1);return Array.from({length:
 const isWE=d=>{const w=wday(T(d));return w===0||w===6||isHoliday(T(d))};
 const person=id=>S.people.find(p=>p.id===id);
 let saveOk=true;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){saveOk=false}pushSoon()}
+function save(){if(web()&&EQ?.so)return;try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){saveOk=false}pushSoon()}
 const snap=()=>JSON.stringify([S.sc,S.cur,S.needDay,S.req,S.hol,S.hdx,S.hdb]);
 function change(fn){undo.push(snap());if(undo.length>40)undo.shift();redo=[];fn();relabel();S.touched=1;save();render()}
 function travel(a,b){if(!a.length)return;b.push(snap());[S.sc,S.cur,S.needDay,S.req,S.hol,S.hdx,S.hdb]=JSON.parse(a.pop());save();render()}
@@ -290,6 +290,7 @@ const offChip=c=>c.off?`<span class="c ${c.off in ABS?'k-ABS':'k-OFF'}">${esc(c.
 const cellHtml=c=>c?offChip(c)+(c.i||[]).map(chip).join('')+(c.fi?'<span class="c k-CIC">Fi</span>':''):'';
 const groups=()=>{const g=new Map();for(const p of S.people){const k=p.label||'Equipa';g.has(k)||g.set(k,[]);g.get(k).push(p)}return g};
 function render(){
+  if(web()&&EQ)return rEq();
   SALC.clear();
   HOL=S.hol??={};S.hdx??={};S.hdb??={};
   const pos=$('.gw'),sx=pos?.scrollLeft,sy=pos?.scrollTop;
@@ -312,6 +313,7 @@ function vPed(){if(!S.people.length)return vaz();const ds=days(),lp=longAbs(),rq
   <ul class="li">${rq.map(([d,id,q])=>`<li><button class="w" data-c="${esc(id)}|${d}"><b>${esc(short(person(id)))}</b>, ${dl(d)}<br><span class="mut">${esc(reqTxt(q))}</span></button><button data-rqd="${esc(id)}|${d}">Retirar</button></li>`).join('')||'<li class="mut">Sem pedidos neste mês.</li>'}</ul></section>`}
 function vHem(){if(!S.people.length)return vaz();const ds=days(),tm=S.people.filter(p=>p.posts.HEMO),{gp}=IDX,hd=ds.filter((d,i)=>gp[i].some(g=>g.a==='HEMO'||g.a==='PREV')).length;
   return `<section><h2>Hemodinâmica e prevenções</h2><p>${hd?`<b class="bad">${hd} ${hd===1?'dia incompleto':'dias incompletos'}.</b> `:'<b>Escala completa.</b> '}Escolha o que quer pôr e toque nos dias.</p>${!dono()?'':(()=>{const l=xRuns().map((x,n)=>({x,n})),li=({x,n})=>`<li><span><b>${rng(x.ds)}</b><br><span class="mut">${esc(short(person(x.id)))} ${x.c?'fica com dias seguidos':'está em duplicado (x)'}</span></span><button data-x="${n}">Trocar com quem?</button></li>`,m=({x})=>x.ds.some(d=>d>=ds[0]&&d<=ds.at(-1)),a=l.filter(m),b=l.filter(o=>!m(o));return(a.length?`<h3>A trocar neste mês (${a.length})</h3><ul class="li">${a.map(li).join('')}</ul>`:'')+(b.length?`<details><summary>A trocar noutros meses (${b.length})</summary><ul class="li">${b.map(li).join('')}</ul></details>`:'')})()}
+  ${web()?eqHem():''}${dono()&&S.prof?.roda?`<div class="row"><button id="rod">Criar escala de ${rodaProx()}</button></div>`:''}
   <div class="row seg">${Object.entries(HM).map(([k,t])=>`<button data-hm="${k}" aria-pressed="${k===hm_}">${t}</button>`).join('')}</div>
   <div class="gw" style="max-height:none"><table class="g"><thead><tr><th class="n">Dia</th>${ds.map(d=>`<th class="${isWE(d)?'we':''}"><b>${d-ds[0]+1}</b><br>${isHoliday(T(d))?'fer.':WD[wday(T(d))]}</th>`).join('')}</tr></thead><tbody>
   ${tm.map(p=>`<tr><th class="n"><button data-p="${esc(p.id)}">${esc(short(p))}</button></th>${ds.map(d=>`<td class="${isWE(d)?'we':''}${dupl(p.id,d)?' dx':''}"><button data-hc="${esc(p.id)}|${d}" aria-label="${esc(short(p))}, ${dl(d)}">${cellHtml(cell(p.id,d))}</button></td>`).join('')}</tr>`).join('')||'<tr><td>Ninguém tem o posto Hemodinâmica. Defina-o em Equipa.</td></tr>'}
@@ -337,6 +339,7 @@ function adjRules(o){const L=[],F=[],add=(t,a,b,f)=>{if(!same(a,b)){L.push([t,a,
   if(o.seq)add('Roulement',S.seq,String(o.seq),()=>{S.seq=String(o.seq);S.seq=seqOf().join(', ')});
   for(const a in o.dotacao||{})if(S.need[a]){const v=o.dotacao[a];if(Array.isArray(v)&&v.length===2&&v.every(x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite)))add('Dotação '+AREA[a],S.need[a].map(x=>x.join('/')).join(' e '),v.map(x=>x.join('/')).join(' e '),()=>S.need[a]=v)}
   if(Array.isArray(o.pares))add('Pares a evitar',S.prof?.pares?.length||0,o.pares.length,()=>(S.prof??={pessoas:{}}).pares=o.pares);
+  if(o.roda){const v=o.roda,ids=[...(v.equipas||[]).flat(),...(v.vez||[]).filter(Boolean)];if(/^\d{4}-\d\d-\d\d$/.test(v.dia)&&v.equipas?.length&&v.vez?.length&&ids.every(person)){const tx=r=>r?r.equipas.map(e=>e.map(i=>short(person(i))).join(' + ')).join(' → ')+'; com o lugar que sobra: '+r.vez.map(i=>i?short(person(i)):'duplicado').join(', '):'nenhuma';add('Roda da Hemodinâmica',tx(S.prof?.roda),tx(v),()=>(S.prof??={pessoas:{}}).roda=v)}else return toast('A roda da Hemodinâmica tem números que não estão na equipa.')}
   const nao=[];for(const id in o.pessoas||{}){const p=person(id),q=o.pessoas[id];if(!p){nao.push(id);continue}const n=short(p)+': ';
     if(q.postos){const v=Object.fromEntries(Object.entries(q.postos).filter(([a,x])=>POSTS.includes(a)&&[1,2,4].includes(x)));add(n+'postos',PT(p.posts),PT(v),()=>p.posts=v)}
     if(Array.isArray(q.regras)){const v=q.regras.filter(r=>RULES[r]);add(n+'restrições',RT(rl(p)),RT(Object.keys(RULES).filter(r=>v.includes(r))),()=>p.r=Object.fromEntries(v.map(r=>[r,1])))}
@@ -347,7 +350,7 @@ function adjRules(o){const L=[],F=[],add=(t,a,b,f)=>{if(!same(a,b)){L.push([t,a,
   if(!L.length)return toast('Estas regras já estão todas na app.');
   open(()=>head(L.length>1?`${L.length} regras vão mudar`:'Uma regra vai mudar',esc(o.nota||''))+`<ul class="li">${L.map(([t,x,y])=>`<li><span><b>${esc(t)}</b><br><span class="mut">${esc(x)} → ${esc(y)}</span></span></li>`).join('')}</ul>${nao.length?`<p class="warn">Não estão na equipa: ${esc(nao.join(', '))}.</p>`:''}<p class="mut">Os horários já feitos não mudam. As regras novas contam nos avisos e na próxima proposta.</p><div class="row"><button class="pri" id="yes">Gravar as regras</button></div>`);
   $('#yes').onclick=()=>{F.forEach(f=>f());dlg.close();undo=[];redo=[];save();render();toast('Regras gravadas.')}}
-const expRules=()=>saveFile('regras-atuais.json',JSON.stringify({tipo:'ajuste-regras',gerais:Object.fromEntries([...Object.keys(GR).map(k=>[k,niv(k)]),...Object.keys(LIM).map(k=>[k,lim(k)])]),seq:S.seq,dotacao:S.need,pares:S.prof?.pares||[],pessoas:Object.fromEntries(S.people.map(p=>[p.id,{nome:p.name,postos:p.posts,regras:rl(p),semana:p.week,padrao:p.pat||[],roulement:p.rot||0,inicio:p.anchor!=null?dkey(T(p.anchor)):''}]))},null,1),'application/json');
+const expRules=()=>saveFile('regras-atuais.json',JSON.stringify({tipo:'ajuste-regras',gerais:Object.fromEntries([...Object.keys(GR).map(k=>[k,niv(k)]),...Object.keys(LIM).map(k=>[k,lim(k)])]),seq:S.seq,dotacao:S.need,pares:S.prof?.pares||[],...(S.prof?.roda?{roda:S.prof.roda}:{}),pessoas:Object.fromEntries(S.people.map(p=>[p.id,{nome:p.name,postos:p.posts,regras:rl(p),semana:p.week,padrao:p.pat||[],roulement:p.rot||0,inicio:p.anchor!=null?dkey(T(p.anchor)):''}]))},null,1),'application/json');
 let racO=false;document.addEventListener('toggle',e=>{if(e.target.id==='rac')racO=e.target.open;if(e.target.id==='regd')regO=e.target.open},true);
 const HM={sp:'Sala + prevenção',s:'Só sala',p:'Só prevenção',m:'Prevenção manhã',tn:'Prevenção tarde e noite',x:'Limpar'};let hm_='sp';
 function hdTap(id,d){const we=isWE(d),P=c=>mk(c,'PREV'),H=mk('MT9','HEMO'),l={sp:we?[P('MTN')]:[H,P('TN11')],s:we?[]:[H],p:[P(we?'MTN':'TN11')],m:[P('Prv')],tn:[P('TN3')],x:[]}[hm_];
@@ -440,10 +443,16 @@ async function importHD(f){try{toast('A ler a escala da Hemodinâmica…');if(!w
   for(const ws of wb.worksheets){const y=+(ws.name.match(/20\d\d/)||f.name.match(/20\d\d/)||[S.y])[0],q=parseHD(ws,y);if(q.on.length&&(!r||q.on.length>r.on.length))r={...q,y}}
   if(!r)throw new Error('não encontrei os meses e as células a amarelo ou azul');
   const l=S.people.filter(p=>p.posts.HEMO);if(!l.length||S.demo){toast('Carregue primeiro o PDF do SISQUAL e as regras da equipa, para eu saber quem é quem.');return}
-  HDF=r;open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app. Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
+  HDF=r;open(()=>head('Escala da Hemodinâmica de '+r.y,`${r.on.length} turnos encontrados. Confirme quem é quem.`)+`<ul class="li">${r.rows.map((n,i)=>{const g=guess(n,l);return`<li><b>${esc(n)}</b><select id="hm${i}" aria-label="${esc(n)}"><option value="">Ignorar</option>${l.map(p=>`<option value="${esc(p.id)}" ${g===p?'selected':''}>${esc(p.name)}</option>`).join('')}</select></li>`}).join('')}</ul><p class="sm mut">Substitui a Hemodinâmica e as prevenções de ${r.y} neste cenário, incluindo trocas já feitas na app.${web()?' As trocas aceites pela equipa voltam a entrar sozinhas.':''} Pode anular.</p><div class="row"><button class="pri" id="hdgo">Pôr no horário</button></div>`)
   }catch(e){console.error(e);toast('Não consegui ler esta escala: '+e.message)}}
 const isHD=i=>i.a==='HEMO'||isP(i);
 function setHD(id,d,l){const rest=its(id,d).filter(o=>!o.au&&!isHD(o)),c=cell(id,d);if(c?.off&&!c.ao&&!l.length)return;setCell(id,d,{...(c?.fi?{fi:1}:{}),i:[...rest,...l].sort((a,b)=>a.s-b.s)})}
+// roda da Hemodinâmica: 4 equipas à vez, um lugar por dia útil e sexta a domingo juntos. Na equipa incompleta, o 2.º lugar roda por "vez" (null = duplicado)
+function rodaAno(y){const R=S.prof?.roda;if(!R)return[];let d=Date.parse(R.dia)/dayMs,s=0,r=0;const o=[],a=D(y,0,1),z=D(y,11,31);
+  while(d<=z){const n=wday(T(d))===5?3:1,e=R.equipas[s],q=e.length<2?R.vez[r++%R.vez.length]:0;for(let k=0;k<n;k++,d++)if(d>=a&&d<=z)o.push({d,ids:q?[...e,q]:e,...(q?{b:q}:q===null?{x:e[0]}:{})});s=(s+1)%R.equipas.length}return o}
+// ano a seguir ao último já feito (os primeiros dias de janeiro, que vêm no fim do Excel, não contam)
+const rodaProx=()=>{const c={};for(const o of Object.values(cells()))for(const d in o)if(o[d].i?.some(isHD)){const y=ym(d).slice(0,4);(c[y]??=new Set()).add(d)}const l=Object.keys(c).filter(y=>c[y].size>60).sort();return l.length?+l.at(-1)+1:S.y};
+function rodaPoe(){const y=rodaProx(),l=rodaAno(y);if(!l.length)return;const nx=l.filter(x=>x.x).length;ask(`Criar a escala de ${y}?`,`A app continua a roda da Hemodinâmica: ${l.length} dias, ${nx} deles em duplicado, assinalados a roxo. Os outros anos não mudam. Pode anular.`,`Criar ${y}`,()=>{change(()=>{for(const x of l){for(const id of x.ids)if(person(id))setHD(id,x.d,hdDay(x.d));if(x.b)S.hdb[x.d]=x.b;if(x.x)S.hdx[x.d]=x.x}S.y=y;S.m=0});toast(`Escala de ${y} criada.`)})}
 const carn=y=>easter(y)/dayMs-47;
 // muda um dia entre feriado e dia útil e ajusta a Hemodinâmica desse dia (sala + prevenção ou só prevenção de 24 h)
 function setHol(d,v){const on=S.people.filter(p=>{const c=its(p.id,d).filter(isHD).map(i=>i.c).join('+');return c==='MTN'||c==='MT9+TN11'});S.hol[d]=v;HOL=S.hol;for(const p of on)setHD(p.id,d,hdDay(d))}
@@ -453,6 +462,7 @@ function applyHD(){const r=HDF,map=r.rows.map((_,i)=>$('#hm'+i).value),ids=map.f
   tab='hem';change(()=>{for(const d of r.seen){const w=wday(T(d));if(w&&w!==6&&d!==carn(r.y)){const h=r.red.has(d);if(holidays(new Date(T(d)).getUTCFullYear()).has(dkey(T(d)))!==h)S.hol[d]=h?1:0;else delete S.hol[d]}delete S.hdx[d];delete S.hdb[d]}HOL=S.hol;
     for(const id of ids)for(const d of r.seen)if(its(id,d).some(isHD))setHD(id,d,[]);
     for(const o of on){setHD(o.id,o.d,o.t==='M'?[mk('Prv','PREV')]:o.t==='TN'?[mk('TN3','PREV')]:hdDay(o.d));if(o.t==='X')S.hdx[o.d]=o.id;if(o.b)S.hdb[o.d]=o.id}});
+  if(web())reapl(r.y);
   dlg.close();const x=xRuns(),c=x.filter(r=>r.c).length;toast(`Escala de ${r.y} no horário.${x.length&&dono()?` A trocar: ${x.length-c} dias ou fins de semana com "x" e ${c} colados a outro dia da mesma pessoa.`:''}`)}
 // dias com "x": a pessoa está duplicada e tem de trocar um dos lugares com um colega
 const xOpen=d=>have(d,'PREV',2)<need(d,'PREV')[2];
@@ -576,6 +586,7 @@ document.addEventListener('click',async e=>{
   else if(v.qn||v.qp){dirty=true;touched.add(ed.id+'|'+ed.d);const q={...req(ed.id,ed.d)};if(v.qp){q.pr=q.pr===v.qp?undefined:v.qp;if(q.no==='MTN')q.no=undefined}else if(v.qn==='MTN'){q.no=q.no==='MTN'?undefined:'MTN';q.pr=undefined}else{const s=new Set(q.no==='MTN'?'':q.no||'');s.has(v.qn)?s.delete(v.qn):s.add(v.qn);q.no=[...'MTN'].filter(k=>s.has(k)).join('')||undefined}
     change(()=>setReq(ed.id,ed.d,q));again()}
   else if(i==='pd'){dlg.close();pdfOut()}
+  else if(i==='rod')rodaPoe();
   else if(i==='pm'||i==='nm'){const x=S.y*12+S.m+(i==='nm'?1:-1);S.y=Math.floor(x/12);S.m=x%12;save();render()}
   else if(i==='cl'||i==='cl2')dlg.close();
   else if(v.go==='avi'){tab='avi';render()}
@@ -655,7 +666,7 @@ async function push(){if(!on||!tem())return;if(busy||pushing){clearTimeout(ptm);
       remote.set(k,r);mark(k,r);if(r!==o[k]){patch(k,JSON.stringify(m3(JSON.parse(o[k]),JSON.parse(split()[k]||'{}'),JSON.parse(r),2)));undo=[];redo=[];PR=null;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}}
     else{await DB.doc(COL+'/'+k).set({j:o[k]});remote.set(k,o[k]);mark(k,o[k])}}say('Guardado online '+new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){console.error(e);if(['invalid_argument','permission-denied'].includes(e?.code)){on=false;say('Sem permissão para guardar online')}else{say('Sem ligação. Guardado neste aparelho');clearTimeout(ptm);ptm=setTimeout(push,15e3)}}
-  pushing=false;merge()}
+  pushing=false;merge();if(web())eqSync()}
 // junta as alterações de duas pessoas: cada célula fica com quem a mudou
 const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y),ob=x=>x&&typeof x==='object'&&!Array.isArray(x);
 function m3(b,m,t,n){const o={...t};for(const k of new Set([...Object.keys(m),...Object.keys(t),...Object.keys(b)])){if(same(m[k],t[k])||same(m[k],b[k]))continue;if(n&&!same(t[k],b[k])&&ob(m[k])&&ob(t[k]))o[k]=m3(ob(b[k])?b[k]:{},m[k],t[k],n-1);else if(k in m)o[k]=m[k];else delete o[k]}return o}
@@ -663,7 +674,7 @@ let last=null;
 function merge(){if(!on||!last||pushing)return;if(busy){setTimeout(merge,800);return}const l=[...last].filter(([k,s])=>remote.get(k)!==s).sort(([x])=>x==='base'?-1:1);if(!l.length)return;
   const mine=split(),vazio=!S.people.length;let n=0,p=0;for(const[k,s]of l){const a=mine[k]||'{}';if(a!==s){const r=JSON.stringify(m3(JSON.parse(remote.get(k)||'{}'),JSON.parse(a),JSON.parse(s),2));patch(k,r);n++;if(r!==s)p++}remote.set(k,s);mark(k,s)}
   if(n){undo=[];redo=[];PR=null;if(vazio)lastMonth();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))again();toast('Horário atualizado com alterações feitas noutro aparelho.')}
-  say('Guardado online');if(p)pushSoon()}
+  say('Guardado online');if(p)pushSoon();if(web())eqSync()}
 // abre no último mês já preparado (a escala anual da Hemodinâmica, sozinha, não conta)
 function lastMonth(){const c={};for(const id in cells())for(const d in cells()[id])if(cells()[id][d].i?.some(x=>x.a!=='HEMO'&&!isP(x)))c[ym(d)]=(c[ym(d)]||0)+1;const k=Object.keys(c).filter(k=>c[k]>20).sort().pop();if(k){S.y=+k.slice(0,4);S.m=+k.slice(5)-1}}
 // primeira resposta da base de dados: decide entre o que está online e o que está neste aparelho
@@ -671,7 +682,7 @@ function firstSync(){if(!remote.has('base')){if(web()){on=true;say(tem()?'A guar
   const h=seen(),had=S&&!S.demo&&S.people.length;
   if(!had||!Object.keys(h).length){if(had)try{localStorage.setItem(KEY+'.antes',JSON.stringify(S))}catch(e){}S={...fresh(),sc:[]};patch('base',remote.get('base'));for(const[k,s]of remote)if(k!=='base')patch(k,s);lastMonth();for(const[k,s]of remote)mark(k,s)}
   else{const mine=split();for(const[k,s]of[...remote].sort(([x])=>x==='base'?-1:1))if(mine[k]!==s&&h[k]!==hash(s)){patch(k,s);mark(k,s)}}
-  S=migrate(S);on=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}undo=[];redo=[];say('Guardado online');const o=split();if(Object.keys(o).some(k=>remote.get(k)!==o[k]))pushSoon()}
+  S=migrate(S);on=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}undo=[];redo=[];say('Guardado online');const o=split();if(Object.keys(o).some(k=>remote.get(k)!==o[k]))pushSoon();if(web())eqSync()}
 function connect(){return new Promise(ok=>{const tm=setTimeout(()=>{say('Sem resposta do guardado online');ok()},1e4);
   (web()?Promise.resolve(window.__nuvem.db):window.claude.use('db')).then(db=>{if(!db){clearTimeout(tm);return ok()}DB=db;
     db.collection(COL).onSnapshot(q=>{if(q.metadata.fromCache)return;const m=new Map(q.docs.map(x=>[x.id,x.data().j]).filter(x=>typeof x[1]==='string'));

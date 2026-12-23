@@ -1,0 +1,80 @@
+/* ======================= Equipa da Hemodinâmica: vê só a escala e combina trocas ======================= */
+// EQ: ecrã da equipa aberto {eu, so} (so = a conta só tem este acesso). TR: trocas. HR: escalas publicadas, uma por ano
+var EQ=null,TR=[],HR=new Map(),eqOk=false,eqt=null,soMeus=false,EP=null,trOk=false;
+const eqHoje=()=>{const n=new Date();return D(n.getFullYear(),n.getMonth(),n.getDate())};
+const cod=l=>l.map(i=>i.c+':'+i.a).join(),itens=s=>s.split(',').map(x=>{const[c,a]=x.split(':');return mk(c,a)});
+const nNoite=(E,d)=>Object.values(E.d[d]||{}).filter(s=>itens(s).some(i=>isP(i)&&covers(i,2))).length;
+const eDup=(E,d,id)=>E.x[d]===id&&!!E.d[d]?.[id]&&nNoite(E,d)<2;
+const trVale=(E,t)=>t.da.every(d=>E.d[d]?.[t.de]&&!E.d[d][t.para])&&t.por.every(d=>E.d[d]?.[t.para]&&!E.d[d][t.de]);
+const trFeita=(E,t)=>t.da.every(d=>E.d[d]?.[t.para]&&(!E.d[d][t.de]||E.x[d]===t.de))&&t.por.every(d=>E.d[d]?.[t.de]&&(!E.d[d][t.para]||E.x[d]===t.para));
+// [[quem, dia, turno ou '']] que a troca muda. Em duplicado, quem já lá está fica e o colega ocupa o lugar que falta
+function trMuda(E,t){const o=[],f=(l,a,b)=>{for(const d of l){if(eDup(E,d,a))o.push([b,d,cod(hdDay(d))]);else{o.push([a,d,'']);o.push([b,d,E.d[d][a]])}}};f(t.da,t.de,t.para);f(t.por,t.para,t.de);return o}
+const pousa=(E,l)=>{for(const[id,d,s]of l)if(s)(E.d[d]??={})[id]=s;else delete E.d[d]?.[id]};
+const aceites=()=>TR.filter(t=>t.estado==='aceite').sort((a,b)=>a.emR-b.emR||(a.id<b.id?-1:1));
+
+/* ---------- lado do horário completo: aplica as trocas aceites e publica a escala ---------- */
+function eDe(n){const c=S.sc[n]?.cells||{},E={n:{},d:{},x:{...S.hdx},hol:{...S.hol},ap:{...S.htr}};
+  for(const p of S.people){let tem=!!p.posts.HEMO;for(const d in c[p.id]||{}){const l=(c[p.id][d].i||[]).filter(isHD);if(l.length){(E.d[d]??={})[p.id]=cod(l);tem=true}}if(tem)E.n[p.id]=short(p)}return E}
+function aplicar(){const l=aceites().filter(t=>!S.htr?.[t.id]);if(!l.length)return false;S.htr??={};const cur=S.cur,av=[],mal=[];
+  for(const t of l){let r=2;S.sc.forEach((_,n)=>{S.cur=n;const E=eDe(n);if(trVale(E,t)){r=1;for(const[id,d,s]of trMuda(E,t)){const o=cell(id,d)?.off;if(s&&o in ABS&&!cell(id,d).ao)av.push(`${short(person(id))} estava com ${ABS[o].toLowerCase()} ${dl(d)}`);setHD(id,d,s?itens(s):[]);if(S.hdb?.[d]===id&&!s)delete S.hdb[d]}}else if(trFeita(E,t))r=1});S.htr[t.id]=r;if(r===2)mal.push(t)}
+  S.cur=cur;undo=[];redo=[];PR=null;relabel();save();render();const n=l.length-mal.length;
+  toast((n?`${n===1?'Uma troca da Hemodinâmica entrou':n+' trocas da Hemodinâmica entraram'} no horário.`:'')+(mal.length?' Uma troca já não era possível.':'')+(av.length?' Atenção: '+av.join('; ')+'.':''));return true}
+function publica(){const E=eDe(0),A={};for(const d in E.d){if(!Object.keys(E.d[d]).length)continue;const y=ym(d).slice(0,4);((A[y]??={d:{}}).d)[d]=srt(E.d[d])}
+  for(const y of HR.keys())A[y]??={d:{}};
+  for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap)});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
+function eqSync(){clearTimeout(eqt);eqt=setTimeout(()=>{if(!on||!eqOk||!trOk||!tem())return;if(busy||pushing||dlg.open&&PR)return eqSync();if(!aplicar())publica()},900)}
+function eqLiga(){NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
+  NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}if(on)eqSync()},()=>{trOk=false})}
+function semAcesso(){EQ=null;document.body.classList.remove('eqp');fora('<h2>Ainda sem acesso</h2><p>A sua conta deixou de ter acesso. Fale com quem gere a app.</p><div class="row"><button data-g="out">Sair</button></div>')}
+function reapl(y){for(const t of TR)if(S.htr?.[t.id]&&[...t.da,...t.por].some(d=>ym(d).startsWith(y+'')))delete S.htr[t.id];eqSync()}
+
+/* ---------- ecrã da equipa ---------- */
+function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap'])Object.assign(E[k],o[k])}
+  if(EQ?.so)HOL=E.hol;for(const t of aceites()){if(E.ap[t.id]===2)E.mal[t.id]=1;if(E.ap[t.id])continue;if(trVale(E,t))pousa(E,trMuda(E,t));else if(!trFeita(E,t))E.mal[t.id]=1}return E}
+function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga()}
+const semana=d=>{const w=wday(T(d));return w===5?[d,d+1,d+2]:w===6?[d-1,d,d+1]:w===0?[d-2,d-1,d]:[d]};
+const bloco=(E,id,d)=>{const l=semana(d).filter(x=>E.d[x]?.[id]);return l.some((x,i)=>i&&x!==l[i-1]+1)?[d]:l};
+const segue=(E,id,g,p=[])=>g.some(d=>[d-1,d+1].some(x=>!g.includes(x)&&!p.includes(x)&&E.d[x]?.[id]));
+const nEq=(E,id)=>esc(E.n[id]||'Colega');
+const trTxt=(E,t,eu)=>{const o=t.de===eu?t.para:t.de,dou=t.de===eu?t.da:t.por,faz=t.de===eu?t.por:t.da,v=(q,l)=>l.length?`<b>${q}</b> faz ${rng(l)}`:`<b>${q}</b> não faz nada em troca`;return eu===t.de||eu===t.para?v(nEq(E,o),dou)+'<br>'+v('Eu',faz).replace('Eu</b> faz','Eu</b> faço').replace('Eu</b> não faz','Eu</b> não faço'):v(nEq(E,t.para),t.da)+'<br>'+v(nEq(E,t.de),t.por)};
+function rEq(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textContent=MONTHS[S.m][0].toUpperCase()+MONTHS[S.m].slice(1)+' '+S.y;
+  if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
+  const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu),hist=TR.filter(t=>t.estado!=='pedida'&&(t.de===eu||t.para===eu)).sort((a,b)=>b.emR-a.emR).slice(0,20);
+  const dup=Object.keys(E.x).map(Number).filter(d=>d>=hj&&E.x[d]===eu&&eDup(E,d,eu)).sort((a,b)=>a-b).filter((d,i,l)=>l[i-1]!==d-1);
+  const est={aceite:'Aceite',recusada:'Recusada',cancelada:'Cancelada'};
+  $('#main').innerHTML=`<h2>Hemodinâmica</h2><p>${E.n[eu]?`Escala e trocas de <b>${nEq(E,eu)}</b>.`:'A sua conta ainda não está ligada a um nome da escala.'}</p>
+  ${rec.map(t=>{const ok=trVale(E,t)&&[...t.da,...t.por].every(d=>d>=hj);return`<div class="demo dxa"><p><b>${nEq(E,t.de)} propõe uma troca</b></p><p>${trTxt(E,t,eu)}</p>${ok?(segue(E,eu,t.da,t.por)?'<p class="warn">Fica com dias seguidos.</p>':''):'<p class="mut">Já não é possível: a escala mudou.</p>'}<div class="row">${ok?`<button class="pri" data-eq="aceite|${esc(t.id)}">Aceitar</button>`:''}<button data-eq="recusada|${esc(t.id)}">Recusar</button></div></div>`}).join('')}
+  ${dup.map(d=>`<div class="demo dxa row sp"><p><b>Está em duplicado: ${rng(bloco(E,eu,d).filter(x=>eDup(E,x,eu)))}.</b> Falta um colega nesse dia.</p><button class="pri" data-eqd="${d}">Trocar</button></div>`).slice(0,3).join('')}
+  ${env.length?`<h3>À espera de resposta</h3><ul class="li">${env.map(t=>`<li><span>${trTxt(E,t,eu)}</span><button data-eq="cancelada|${esc(t.id)}">Cancelar</button></li>`).join('')}</ul>`:''}
+  <div class="row sp"><h3>Escala do mês</h3><label class="ck"><input type="checkbox" id="eqm" ${soMeus?'checked':''}>Só os meus dias</label></div>
+  <ul class="li eql">${ds.map(d=>{const o=E.d[d]||{},ids=Object.keys(o).sort((a,b)=>(b===eu)-(a===eu)||nEq(E,a).localeCompare(nEq(E,b))),meu=!!o[eu];if(soMeus&&!meu)return'';const std=cod(hdDay(d)),dp=E.x[d]&&eDup(E,d,E.x[d]),f=2-nNoite(E,d);
+    return`<li class="${isWE(d)?'we ':''}${d===hj?'hj ':''}"><span class="dd"><b>${d-ds[0]+1}</b> ${isHoliday(T(d))?'fer.':WD[wday(T(d))]}</span><span class="nn">${ids.map(id=>`<span class="pe${id===eu?' eu':''}${dp&&E.x[d]===id?' du':''}">${nEq(E,id)}${o[id]!==std?` <small>${esc(itens(o[id]).map(i=>i.c).join(' + '))}</small>`:''}</span>`).join('')}${f>0?`<span class="${dp?'mut':'bad'}">falta ${f===1?'um colega':'dois colegas'}</span>`:''}</span>${meu&&d>=hj?`<button data-eqd="${d}">Trocar</button>`:''}</li>`}).join('')||'<li class="mut">Sem dias neste mês.</li>'}</ul>
+  <p class="sm mut">Nos dias úteis: sala das 8h às 18h e prevenção até às 8h. Ao fim de semana e feriados: prevenção de 24 h. Roxo: em duplicado.</p>
+  ${hist.length?`<details><summary>As minhas trocas (${hist.length})</summary><ul class="li">${hist.map(t=>`<li><span>${trTxt(E,t,eu)}</span><span class="${E.mal[t.id]?'bad':'mut'}">${E.mal[t.id]?'Não entrou: a escala mudou':est[t.estado]||''}</span></li>`).join('')}</ul></details>`:''}${eqFim()}`}
+const eqFim=()=>EQ.so?`<section style="margin-top:18px"><p class="mut">Entrou como ${esc(NV.user()?.email||'')}.</p><div class="row"><button data-g="out">Sair</button></div></section>`:'<div class="row" style="margin-top:18px"><button data-eqx="1">Voltar ao horário completo</button></div>';
+// proposta: dia(s) meus, colega e dia(s) dele em troca
+function opcoes(E,eu,da){const hj=eqHoje(),o=[],sig=l=>l.map(d=>+isWE(d)).join(''),so1=da.length===1,sex=wday(T(da[0]))===5;
+  for(const q in E.n){if(q===eu||da.some(d=>E.d[d]?.[q]))continue;const l=[],vis=new Set();
+    for(let d=Math.max(hj,da[0]-120);d<=da[0]+120;d++){if(!E.d[d]?.[q]||vis.has(d))continue;const b=bloco(E,q,d);let y;if(so1){y=[d];if(b.length>1&&!isWE(d)&&!sex)continue}else{y=b;b.forEach(x=>vis.add(x))}
+      if(y[0]<hj||sig(y)!==sig(da)||y.some(x=>E.d[x]?.[eu]))continue;l.push({y,s:segue(E,eu,y,eDup(E,da[0],eu)?[]:da)||segue(E,q,da,y)})}
+    l.sort((a,b)=>a.s-b.s||Math.abs(a.y[0]-da[0])-Math.abs(b.y[0]-da[0]));o.push({q,l:l.slice(0,12),k:l.length?l[0].s*1e3+Math.abs(l[0].y[0]-da[0]):1e6})}
+  return o.sort((a,b)=>a.k-b.k)}
+function edEq(d,todo=true){const E=eEq(),eu=EQ.eu,dup=eDup(E,d,eu),b=bloco(E,eu,d).filter(x=>x>=eqHoje()&&eDup(E,x,eu)===dup),da=todo&&b.length>1?b:[d];EP={d,da,l:opcoes(E,eu,da)};
+  open(()=>head('Propor uma troca',`${rng(da)}${dup?', em duplicado':''}`)+`${b.length>1?`<div class="row seg"><button data-eqb="1" aria-pressed="${da.length>1}">${rng(b)}</button><button data-eqb="0" aria-pressed="${da.length===1}">Só ${dl(d)}</button></div>`:''}<p>${dup?'O colega fica com o lugar que falta e eu continuo nesse dia.':'O colega fica com o meu lugar.'} Escolha o que faço em troca. A troca só entra quando o colega aceitar.</p>
+  <ul class="li">${EP.l.map((x,n)=>`<li style="flex-direction:column;align-items:stretch;gap:6px"><b>${nEq(E,x.q)}</b><span class="row" style="flex-wrap:nowrap"><select id="ep${n}" style="flex:1;width:auto;min-width:0" aria-label="Em troca, com ${nEq(E,x.q)}">${x.l.map((y,m)=>`<option value="${m}">por ${rng(y.y)}${y.s?' (dias seguidos)':''}</option>`).join('')}<option value="-1">sem nada em troca</option></select><button class="pri" data-eqp="${n}">Propor</button></span></li>`).join('')||'<li>Não há colegas livres nesse dia.</li>'}</ul>`)}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-eq],[data-eqd],[data-eqb],[data-eqp],[data-eqx],[data-eqo],[data-eqs]');if(!b)return;const v=b.dataset;
+  if(v.eqx){EQ=null;document.body.classList.remove('eqp');return render()}
+  if(v.eqo){EQ={eu:v.eqo};document.body.classList.add('eqp');render();return scrollTo(0,0)}
+  if(v.eqd)return edEq(+v.eqd);if(v.eqb)return edEq(EP.d,v.eqb==='1');
+  if(v.eqs){try{await navigator.share({text:v.eqs,url:location.href.split(/[?#]/)[0]})}catch(x){}return}
+  b.disabled=true;try{
+    if(v.eq){const[s,id]=v.eq.split('|');if(s==='aceite'&&!trVale(eEq(),TR.find(t=>t.id===id)))return toast('Já não é possível: a escala mudou.');await NV.eq.muda(id,s);toast(s==='aceite'?'Troca feita. A escala já mudou.':s==='recusada'?'Troca recusada.':'Proposta cancelada.')}
+    else if(v.eqp){const x=EP.l[+v.eqp],m=+$('#ep'+v.eqp).value,t={de:EQ.eu,para:x.q,da:EP.da,por:m<0?[]:x.l[m].y},E=eEq();
+      if(TR.some(o=>o.estado==='pedida'&&o.de===t.de&&o.para===t.para&&same(o.da,t.da)&&same(o.por,t.por)))return toast('Esta proposta já foi enviada.');
+      await NV.eq.propor(t);render();const tx=`Propus-te uma troca na Hemodinâmica: ${rng(t.da)}${t.por.length?' por '+rng(t.por):''}. Abre a app para responder.`;
+      open(()=>head('Proposta enviada')+`<p>${nEq(E,x.q)} vê a proposta quando abrir a app. A app não envia avisos, por isso convém dizer-lhe.</p>${navigator.share?`<div class="row"><button class="pri" data-eqs="${esc(tx)}">Avisar o colega</button></div>`:''}`)}
+  }catch(x){console.error(x);toast(x?.code==='permission-denied'?'Sem permissão para fazer isto.':'Não ficou guardado. Verifique a ligação e tente outra vez.')}finally{b.disabled=false}});
+document.addEventListener('change',e=>{if(e.target.id==='eqm'){soMeus=e.target.checked;render()}});
+// no separador Hemodinâmica do horário completo
+function eqHem(){if(!trOk||!eqOk)return'';const eu=donos?.find(x=>x.papel==='dono')?.pessoa,E={n:Object.fromEntries(S.people.map(p=>[p.id,short(p)]))},l=aceites().reverse().slice(0,30),n=TR.filter(t=>t.estado==='pedida'&&t.para===eu).length;
+  return`${eu&&person(eu)?`<div class="row"><button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button></div>`:''}${l.length?`<details><summary>Trocas feitas pela equipa (${l.length})</summary><ul class="li">${l.map(t=>`<li><span>${trTxt(E,t)}</span><span class="mut">${S.htr?.[t.id]===2?'Não entrou':new Date(t.emR).toLocaleDateString('pt-PT')}</span></li>`).join('')}</ul></details>`:''}`}

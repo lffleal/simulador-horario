@@ -11,22 +11,31 @@ function gate(){NV=window.__nuvem;
 }
 function limpar(){for(const k of[KEY,SKEY,KEY+'.antes'])localStorage.removeItem(k)}
 async function entrar(u){
-  if(!u){if(on||DB){limpar();location.reload();return}limpar();return vLogin()}
+  if(!u){if(on||DB||EQ){limpar();location.reload();return}limpar();return vLogin()}
   if(!u.emailVerified)return fora(`<h2>Confirme o seu e-mail</h2><p>Enviámos uma mensagem para <b>${esc(u.email)}</b>. Abra-a, toque na ligação e volte aqui. Se não a vir, procure no lixo eletrónico.</p><p class="bad" id="gerr" role="alert"></p><div class="row"><button class="pri" data-g="check">Já confirmei</button><button data-g="resend">Enviar outra vez</button><button data-g="out">Sair</button></div>`);
   if(DB)return;const quem=localStorage.getItem('simhorario.conta');if(quem!==u.uid)limpar();localStorage.setItem('simhorario.conta',u.uid);
-  fora('<p>A abrir o horário…</p>');let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  fora('<p>A abrir…</p>');if(EQ?.so)return;const meu=await NV.acesso.meu();if(meu?.papel==='hemo'){limpar();return abrirEq(u,meu.pessoa)}
+  if(meu===undefined&&!localStorage.getItem(KEY))return fora('<h2>Sem ligação</h2><p>Não consegui falar com o horário guardado online.</p><div class="row"><button class="pri" data-g="again">Tentar outra vez</button></div>');
+  let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   S=o&&!o.demo?migrate(o):fresh();first=null;const r=await connect();
   if(r==='nao'){DB=null;remote=null;limpar();return fora(`<h2>Ainda sem acesso</h2><p>A conta <b>${esc(u.email)}</b> está criada, mas falta autorizá-la. Peça a quem gere a app para a juntar em Definições.</p><div class="row"><button class="pri" data-g="again">Tentar outra vez</button><button data-g="out">Sair</button></div>`)}
   first=()=>{firstSync();render()};if(remote)firstSync();
   document.body.classList.remove('fora');show();
-  NV.acesso.list().then(l=>{donos=l.sort();if(tab==='def')render()}).catch(()=>{});
+  NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);render()}).catch(()=>{});eqLiga();
 }
-function vAcc(){const u=NV.user();return`<section><h2>Conta e acesso</h2><p>Entrou como <b>${esc(u?.email||'')}</b>. Cada alteração fica guardada online sozinha.</p>${donos?`<h3>Quem pode abrir e mudar o horário</h3><ul class="li">${donos.map(e=>`<li><span>${esc(e)}</span><button data-gd="${esc(e)}">Retirar acesso</button></li>`).join('')||'<li class="mut">Só a sua conta.</li>'}</ul><form id="ga"><label>Dar acesso a este e-mail<input type="email" id="gae" required autocomplete="off"></label><p class="bad" id="gerr" role="alert"></p><div class="row"><button>Dar acesso</button></div></form><p class="sm mut">Depois envie-lhe o endereço desta página. A pessoa cria a conta com esse e-mail.</p>`:''}<div class="row"><button data-g="out">Sair</button></div></section>`}
+function vAcc(){const u=NV.user(),me=u?.email||'',hd=S.people.filter(p=>p.posts.HEMO),eu=donos?.find(x=>x.e===me)?.pessoa,op=s=>hd.map(p=>`<option value="${esc(p.id)}" ${p.id===s?'selected':''}>${esc(short(p))}</option>`).join('');
+  return`<section><h2>Conta e acesso</h2><p>Entrou como <b>${esc(me)}</b>. Cada alteração fica guardada online sozinha.</p>${donos?`<h3>Quem tem acesso</h3><ul class="li">${donos.filter(x=>x.e!==me).map(x=>`<li><span>${esc(x.e)}<br><span class="mut">${x.papel==='hemo'?'Só Hemodinâmica: '+esc(person(x.pessoa)?short(person(x.pessoa)):'sem nome'):'Horário completo'}</span></span><button data-gd="${esc(x.e)}">Retirar acesso</button></li>`).join('')||'<li class="mut">Só a sua conta.</li>'}</ul><form id="ga"><label>Dar acesso a este e-mail<input type="email" id="gae" required autocomplete="off"></label><label>O que pode ver<select id="gat"><option value="">Horário completo (chefia)</option><option value="hemo">Só a escala da Hemodinâmica</option></select></label><label id="gapl" hidden>Quem é na escala<select id="gap">${op()}</select></label><p class="bad" id="gerr" role="alert"></p><div class="row"><button>Dar acesso</button></div></form><p class="sm mut">Depois envie-lhe o endereço desta página. A pessoa cria a conta com esse e-mail.</p>${eqOk?`<label>Na escala da Hemodinâmica, eu sou<select id="geu"><option value="">Não faço parte</option>${op(eu)}</select></label>`:''}`:''}<div class="row"><button data-g="out">Sair</button></div></section>`}
+document.addEventListener('change',async e=>{if(e.target.id==='gat')$('#gapl').hidden=!e.target.value;
+  if(e.target.id==='geu'){const pessoa=e.target.value,me=NV.user().email;try{if(pessoa)await NV.acesso.add(me,{papel:'dono',pessoa});else await NV.acesso.del(me);donos=donos.filter(x=>x.e!==me);if(pessoa)donos.push({e:me,papel:'dono',pessoa});render();toast(pessoa?'As suas trocas estão no separador Hemodinâmica.':'Guardado.')}catch(x){erro(x)}}});
 document.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
   try{if(e.target.id==='gf')await NV[novo?'signUp':'signIn']($('#gem').value.trim().toLowerCase(),$('#gpw').value,$('#gk').checked);
-    else if(e.target.id==='ga'){const m=$('#gae').value.trim().toLowerCase();await NV.acesso.add(m);donos=[...new Set([...donos,m])].sort();render();toast(m+' já tem acesso.')}}catch(x){erro(x)}b.disabled=false});
+    else if(e.target.id==='ga'){const m=$('#gae').value.trim().toLowerCase();const h=$('#gat').value==='hemo',x=h?{papel:'hemo',pessoa:$('#gap').value}:{};
+      if(h&&!eqOk){$('#gerr').textContent='Primeiro cole as regras novas no Firebase. Sem elas, esta conta veria o horário todo.';b.disabled=false;return}
+      if(h&&donos.some(y=>y.e!==m&&y.papel==='hemo'&&y.pessoa===x.pessoa)){$('#gerr').textContent='Já há outra conta com este nome da escala.';b.disabled=false;return}
+      if(m===NV.user().email){$('#gerr').textContent='Esta é a sua conta: já tem acesso a tudo.';b.disabled=false;return}
+      await NV.acesso.add(m,x);donos=[...donos.filter(y=>y.e!==m),{e:m,...x}].sort((a,b)=>a.e<b.e?-1:1);render();toast(m+' já tem acesso.')}}catch(x){erro(x)}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-g],[data-gd]');if(!b)return;const g=b.dataset.g;
-  try{if(b.dataset.gd)ask('Retirar acesso?',esc(b.dataset.gd)+' deixa de poder abrir o horário.','Retirar acesso',async()=>{await NV.acesso.del(b.dataset.gd);donos=donos.filter(x=>x!==b.dataset.gd);render()});
+  try{if(b.dataset.gd)ask('Retirar acesso?',esc(b.dataset.gd)+' deixa de poder abrir a app.','Retirar acesso',async()=>{await NV.acesso.del(b.dataset.gd);donos=donos.filter(x=>x.e!==b.dataset.gd);render()});
     else if(g==='novo'){const m=$('#gem').value;novo=!novo;vLogin(m)}
     else if(g==='reset'){const m=$('#gem').value.trim();if(!m){$('#gerr').textContent='Escreva primeiro o seu e-mail.';return}await NV.reset(m);toast('Se existir conta, segue um e-mail para mudar a palavra-passe.')}
     else if(g==='check'){if(await NV.check())await entrar(NV.user());else $('#gerr').textContent='Ainda não está confirmado.'}
