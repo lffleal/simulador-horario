@@ -24,7 +24,7 @@ async function entrar(u){
   first=()=>{firstSync();render()};if(remote)firstSync();
   if(window.__HD&&!EQ){EQ={eu:''};document.body.classList.add('eqp')} // dono que ainda não disse quem é
   if(!simp&&/[?&]hem\b/.test(location.search)){tab='hem';history.replaceState(null,'','./')}
-  document.body.classList.remove('fora');show();versao(1);
+  mesAbre();document.body.classList.remove('fora');show();versao(1);
   NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();}).catch(e=>{if(e?.code==='permission-denied'){simp=true;if(window.__HD)return location.replace('./');render()}});eqLiga();
 }
 // só entram os e-mails que o dono pôs na lista. Se for acrescentado entretanto, a app abre sozinha

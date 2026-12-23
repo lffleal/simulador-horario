@@ -291,6 +291,7 @@ const cellHtml=c=>c?offChip(c)+(c.i||[]).map(chip).join('')+(c.fi?'<span class="
 const groups=()=>{const g=new Map();for(const p of S.people){const k=p.label||'Equipa';g.has(k)||g.set(k,[]);g.get(k).push(p)}return g};
 function render(){
   if(web()&&EQ)return rEq();
+  if(web())mesGuarda();
   SALC.clear();
   HOL=S.hol??={};S.hdx??={};S.hdb??={};
   const pos=$('.gw'),sx=pos?.scrollLeft,sy=pos?.scrollTop;
@@ -707,7 +708,7 @@ function merge(){if(!on||!last||pushing)return;if(busy){setTimeout(merge,800);re
   if(n){undo=[];redo=[];PR=null;if(vazio)lastMonth();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))again();toast('Horário atualizado com alterações feitas noutro aparelho.')}
   say('Guardado online');if(p)pushSoon();if(web())eqSync()}
 // abre no último mês já preparado (a escala anual da Hemodinâmica, sozinha, não conta)
-function lastMonth(){const c={};for(const id in cells())for(const d in cells()[id])if(cells()[id][d].i?.some(x=>x.a!=='HEMO'&&!isP(x)))c[ym(d)]=(c[ym(d)]||0)+1;const k=Object.keys(c).filter(k=>c[k]>20).sort().pop();if(k){S.y=+k.slice(0,4);S.m=+k.slice(5)-1}}
+function lastMonth(){if(web())return mesAbre();const c={};for(const id in cells())for(const d in cells()[id])if(cells()[id][d].i?.some(x=>x.a!=='HEMO'&&!isP(x)))c[ym(d)]=(c[ym(d)]||0)+1;const k=Object.keys(c).filter(k=>c[k]>20).sort().pop();if(k){S.y=+k.slice(0,4);S.m=+k.slice(5)-1}}
 // primeira resposta da base de dados: decide entre o que está online e o que está neste aparelho
 function firstSync(){if(!remote.has('base')){if(web()){on=true;say(tem()?'A guardar…':'Ligado');pushSoon()}else say(S&&!S.demo?'Só neste aparelho':'');return}
   const h=seen(),had=S&&!S.demo&&S.people.length;

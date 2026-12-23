@@ -73,7 +73,7 @@ table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-b
 <main id="main"></main>
 <dialog id="dlg"><div class="sh" id="sh"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script>window.__V="40960fb3"</script><script src="config.js"></script><script src="nuvem.js"></script>
+<script>window.__V="f49f5772"</script><script src="config.js"></script><script src="nuvem.js"></script>
 <script type="module">
 const PDFJS_BASES = window.__PDFJS_BASE ? [window.__PDFJS_BASE] : ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
 const TIMES = {M31:[480,660],MT65:[660,1040],M1:[480,900],M12:[420,900],M19:[480,780],M2:[480,870],M4:[480,840],M9:[480,960],MT1:[480,1230],MT115:[420,1200],MT13:[480,1140],MT20:[480,1020],
@@ -590,6 +590,7 @@ const cellHtml=c=>c?offChip(c)+(c.i||[]).map(chip).join('')+(c.fi?'<span class="
 const groups=()=>{const g=new Map();for(const p of S.people){const k=p.label||'Equipa';g.has(k)||g.set(k,[]);g.get(k).push(p)}return g};
 function render(){
   if(web()&&EQ)return rEq();
+  if(web())mesGuarda();
   SALC.clear();
   HOL=S.hol??={};S.hdx??={};S.hdb??={};
   const pos=$('.gw'),sx=pos?.scrollLeft,sy=pos?.scrollTop;
@@ -1006,7 +1007,7 @@ function merge(){if(!on||!last||pushing)return;if(busy){setTimeout(merge,800);re
   if(n){undo=[];redo=[];PR=null;if(vazio)lastMonth();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))again();toast('Horário atualizado com alterações feitas noutro aparelho.')}
   say('Guardado online');if(p)pushSoon();if(web())eqSync()}
 // abre no último mês já preparado (a escala anual da Hemodinâmica, sozinha, não conta)
-function lastMonth(){const c={};for(const id in cells())for(const d in cells()[id])if(cells()[id][d].i?.some(x=>x.a!=='HEMO'&&!isP(x)))c[ym(d)]=(c[ym(d)]||0)+1;const k=Object.keys(c).filter(k=>c[k]>20).sort().pop();if(k){S.y=+k.slice(0,4);S.m=+k.slice(5)-1}}
+function lastMonth(){if(web())return mesAbre();const c={};for(const id in cells())for(const d in cells()[id])if(cells()[id][d].i?.some(x=>x.a!=='HEMO'&&!isP(x)))c[ym(d)]=(c[ym(d)]||0)+1;const k=Object.keys(c).filter(k=>c[k]>20).sort().pop();if(k){S.y=+k.slice(0,4);S.m=+k.slice(5)-1}}
 // primeira resposta da base de dados: decide entre o que está online e o que está neste aparelho
 function firstSync(){if(!remote.has('base')){if(web()){on=true;say(tem()?'A guardar…':'Ligado');pushSoon()}else say(S&&!S.demo?'Só neste aparelho':'');return}
   const h=seen(),had=S&&!S.demo&&S.people.length;
@@ -1063,15 +1064,27 @@ function publica(){const E=eDe(0),A={};for(const d in E.d){if(!Object.keys(E.d[d
   for(const y of[...HR.keys(),...Object.keys(S.hb||{})])A[y]??={d:{}};
   for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap),ano:y,hb:S.hb?.[y],hf:no(S.hf||{}),r:S.prof?.roda&&{equipas:S.prof.roda.equipas,vez:S.prof.roda.vez}});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
 function eqSync(){clearTimeout(eqt);eqt=setTimeout(()=>{if(!on||!eqOk||!trOk||!tem())return;if(busy||pushing||dlg.open&&PR)return eqSync();if(!aplicar())publica()},900)}
-function eqLiga(){NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
-  NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}sino();if(on)eqSync()},()=>{trOk=false})}
+/* ---------- em que mês se abre ---------- */
+// ao abrir de novo: o mês a seguir ao atual. Ao recarregar ou voltar de minimizada: onde estava
+const MK='simhorario.mes';
+var trPed=new URLSearchParams(location.search).get('troca'),mesNovo=!sessionStorage.getItem(MK+'.t');
+function mesAbre(){const x=sessionStorage.getItem(MK);let k=x?+x:0;if(!k){const n=new Date();k=n.getFullYear()*12+n.getMonth()+1}S.y=Math.floor(k/12);S.m=k%12}
+const mesGuarda=()=>{try{sessionStorage.setItem(MK,S.y*12+S.m)}catch(e){}};
+function irTroca(t){const d=Math.min(...t.da),x=new Date(T(d));S.y=x.getUTCFullYear();S.m=x.getUTCMonth();render();scrollTo(0,0)}
+// a primeira vez que as trocas chegam: a do link que se abriu ou, sem link, a que espera resposta
+function abreTroca(){if(!EQ||EQ.adm)return;const id=trPed,t=id?TR.find(t=>t.id===id):mesNovo?TR.filter(t=>t.estado==='pedida'&&t.para===EQ.eu).sort((a,b)=>Math.min(...a.da)-Math.min(...b.da))[0]:null;
+  if(id){trPed=null;const u=new URL(location.href);u.searchParams.delete('troca');history.replaceState(null,'',u)}mesNovo=false;sessionStorage.setItem(MK+'.t',1);
+  if(t){irTroca(t);if(id&&t.estado!=='pedida')toast({aceite:'Esta troca já foi aceite.',recusada:'Esta troca já foi recusada.',cancelada:'Esta proposta foi cancelada.'}[t.estado])}
+  else if(id)toast('Não encontrei essa troca.')}
+function eqLiga(){let nova=true;NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
+  NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(nova){nova=false;abreTroca()}if(EQ||tab==='hem'){if(!dlg.open)render()}sino();if(on)eqSync()},()=>{trOk=false})}
 function semAcesso(){EQ=null;document.body.classList.remove('eqp');fora('<h2>Ainda sem acesso</h2><p>A sua conta deixou de ter acesso. Fale com quem gere a app.</p><div class="row"><button data-g="out">Sair</button></div>')}
 function reapl(y){for(const t of TR)if(S.htr?.[t.id]&&[...t.da,...t.por].some(d=>ym(d).startsWith(y+''))){delete S.htr[t.id];delete S.hav?.[t.id]}eqSync()}
 
 /* ---------- ecrã da equipa ---------- */
 function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{},hb:{},hf:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap','hf'])Object.assign(E[k],o[k]);if(o.hb)E.hb[o.ano]=o.hb;if(o.r)E.r=o.r}
   if(EQ?.so)HOL=E.hol;for(const t of aceites()){if(E.ap[t.id]===2)E.mal[t.id]=1;if(E.ap[t.id])continue;if(trVale(E,t))pousa(E,trMuda(E,t));else if(!trFeita(E,t))E.mal[t.id]=1}return E}
-function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao(1)}
+function abrirEq(u,eu){S=fresh();mesAbre();EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao(1)}
 const semana=d=>{const w=wday(T(d));return w===5?[d,d+1,d+2]:w===6?[d-1,d,d+1]:w===0?[d-2,d-1,d]:[d]};
 const bloco=(E,id,d)=>{const l=semana(d).filter(x=>E.d[x]?.[id]);return l.some((x,i)=>i&&x!==l[i-1]+1)?[d]:l};
 const segue=(E,id,g,p=[])=>g.some(d=>[d-1,d+1].some(x=>!g.includes(x)&&!p.includes(x)&&E.d[x]?.[id]));
@@ -1090,7 +1103,7 @@ function edHist(){open(()=>{const E=nomesE(),eu=EQ?.eu,g=adm(),pd=g?TR.filter(t=
 // troca feita diretamente por quem gere a app: fica no mesmo registo e entra pelo mesmo caminho
 async function trDireta(t){try{await NV.eq.regista({...t,val:donoId()||'admin'});toast('Troca feita. Está no histórico.')}catch(e){console.error(e);toast('Não ficou guardado. Verifique a ligação e tente outra vez.')}}
 document.addEventListener('click',e=>{if(e.target.closest('#hist'))edHist()});
-function rEq(){rEq0();sino()}
+function rEq(){mesGuarda();rEq0();sino()}
 function rEq0(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textContent=MONTHS[S.m][0].toUpperCase()+MONTHS[S.m].slice(1)+' '+S.y;
   if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
   const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu);
@@ -1125,14 +1138,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-eq],
   if(v.eqx){if(window.__HD)return location.assign('./?hem');EQ=null;document.body.classList.remove('eqp');return render()}
   if(v.eqo){EQ={eu:v.eqo,...(v.adm?{adm:1}:{})};dlg.close();document.body.classList.add('eqp');render();return scrollTo(0,0)}
   if(v.eqd)return edEq(+v.eqd);if(v.eqb)return edEq(EP.d,v.eqb==='1');
-  if(v.eqs){try{await navigator.share({text:v.eqs,url:urlHD()})}catch(x){}return}
+  if(v.eqs){try{await navigator.share({text:v.eqs,url:urlHD()+(v.tid?'?troca='+encodeURIComponent(v.tid):'')})}catch(x){}return}
   b.disabled=true;try{
     if(v.eq){const[s,id,h]=v.eq.split('|'),tr=TR.find(t=>t.id===id),por=adm()&&(h||EQ?.adm)&&s!=='cancelada'&&tr?.para!==donoId();if(s==='aceite'&&!trVale(eEq(),tr))return toast('Já não é possível: a escala mudou.');await NV.eq.muda(id,s,por?donoId()||'admin':0);if(h&&dlg.open)again();toast(s==='aceite'?'Troca feita. A escala já mudou.':s==='recusada'?'Troca recusada.':'Proposta cancelada.')}
     else if(v.eqp){const x=EP.l[+v.eqp],m=+$('#ep'+v.eqp).value,t={de:EQ.eu,para:x.q,da:EP.da,por:m<0?[]:x.l[m].y},E=eEq();
       if(TR.some(o=>o.estado==='pedida'&&o.de===t.de&&o.para===t.para&&same(o.da,t.da)&&same(o.por,t.por)))return toast('Esta proposta já foi enviada.');
       if(EQ.adm){dlg.close();return await trDireta(t)}
-      await NV.eq.propor(t);render();const tx=`Propus-te uma troca na Hemodinâmica: ${rng(t.da)}${t.por.length?' por '+rng(t.por):''}. Abre a app para responder.`;
-      open(()=>head('Proposta enviada')+`<p>${nEq(E,x.q)} vê a proposta quando abrir a app. A app não envia avisos, por isso convém dizer-lhe.</p>${navigator.share?`<div class="row"><button class="pri" data-eqs="${esc(tx)}">Avisar o colega</button></div>`:''}`)}
+      const novaId=(await NV.eq.propor(t)).id;render();const tx=`Propus-te uma troca na Hemodinâmica: ${rng(t.da)}${t.por.length?' por '+rng(t.por):''}. Abre a app para responder.`;
+      open(()=>head('Proposta enviada')+`<p>${nEq(E,x.q)} vê a proposta quando abrir a app. A app não envia avisos, por isso convém dizer-lhe.</p>${navigator.share?`<div class="row"><button class="pri" data-eqs="${esc(tx)}" data-tid="${esc(novaId)}">Avisar o colega</button></div>`:''}`)}
   }catch(x){console.error(x);toast(x?.code==='permission-denied'?'Sem permissão para fazer isto.':'Não ficou guardado. Verifique a ligação e tente outra vez.')}finally{b.disabled=false}});
 // no separador Hemodinâmica do horário completo
 const urlHD=()=>new URL('./hemodinamica/',document.baseURI).href;
@@ -1176,7 +1189,7 @@ const vKey=()=>'simhorario.visto.'+(NV.user()?.uid||''),visto=()=>{let v=+localS
 // lista de novidades: [texto, botão, novo]. As que pedem resposta contam até serem tratadas; as outras só até serem vistas
 function novas(desde=visto()){const o=[],meu=(!EQ?.adm&&EQ?.eu)||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
   if(!EQ&&simples()&&!verCh||verCh&&!EQ){for(const t of aceites().reverse())for(const[id,d,m]of S?.hav?.[t.id]||[])if(person(id)&&t.emR>Date.now()-30*864e5)o.push([`<b>Uma troca da Hemodinâmica mexeu no horário.</b><br>${esc(short(person(id)))} passou a fazer Hemodinâmica ${dl(d)}: ${esc(m)}.`,`<button data-c="${esc(id)}|${d}">Ver</button>`,t.emR>desde?1:0]);return o}
-  if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,'<button class="pri" data-sn="t">Responder</button>',1]);
+  if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,`<button class="pri" data-sn="t" data-tid="${esc(t.id)}">Responder</button>`,1]);
   const max=Date.now()-14*864e5;for(const t of TR.filter(t=>t.emR>max&&(t.estado==='aceite'||t.estado==='recusada'&&t.de===meu)).sort((a,b)=>b.emR-a.emR).slice(0,15))o.push([`${t.estado==='recusada'?`<b>${nEq(E,t.para)}</b> recusou a sua proposta: `:''}${trFrase(E,t)}<br><span class="sm mut">${quando(t)}</span>`,'',t.emR>desde?1:0]);
   return o}
 function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Trocas novas: ${n}`:'Sem trocas novas')}
@@ -1186,7 +1199,7 @@ async function versao(abrir){try{const r=await fetch('./sw.js?t='+Date.now(),{ca
 function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Trocas')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem trocas novas.</li>'}</ul>`);sino()}
 document.addEventListener('click',async e=>{if(e.target.closest('#sino'))return abreSino();const b=e.target.closest('[data-sn]');if(!b)return;const k=b.dataset.sn;
   if(k==='v'){b.disabled=true;b.textContent='A atualizar…';if(on){clearTimeout(ptm);await push()}return location.reload()}
-  dlg.close();  if(!EQ){const eu=donos?.find(x=>x.papel==='dono')?.pessoa;if(eu){EQ={eu};document.body.classList.add('eqp')}}render();scrollTo(0,0)});
+  dlg.close();  if(!EQ){const eu=donos?.find(x=>x.papel==='dono')?.pessoa;if(eu){EQ={eu};document.body.classList.add('eqp')}}const tr=TR.find(t=>t.id===b.dataset.tid);if(tr)return irTroca(tr);render();scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao(1)});setInterval(()=>versao(),9e5);
 
 
@@ -1215,7 +1228,7 @@ async function entrar(u){
   first=()=>{firstSync();render()};if(remote)firstSync();
   if(window.__HD&&!EQ){EQ={eu:''};document.body.classList.add('eqp')} // dono que ainda não disse quem é
   if(!simp&&/[?&]hem\b/.test(location.search)){tab='hem';history.replaceState(null,'','./')}
-  document.body.classList.remove('fora');show();versao(1);
+  mesAbre();document.body.classList.remove('fora');show();versao(1);
   NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();}).catch(e=>{if(e?.code==='permission-denied'){simp=true;if(window.__HD)return location.replace('./');render()}});eqLiga();
 }
 // só entram os e-mails que o dono pôs na lista. Se for acrescentado entretanto, a app abre sozinha
