@@ -21,8 +21,8 @@ async function entrar(u){
   S=o&&!o.demo?migrate(o):fresh();first=null;const r=await connect();
   if(r==='nao'){DB=null;remote=null;limpar();return pedir(u)}
   first=()=>{firstSync();render()};if(remote)firstSync();
-  document.body.classList.remove('fora');show();
-  NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();NV.eq.ouvir('pedidos',l=>{PDS=l;if(!EQ&&!dlg.open&&(tab==='def'||tab==='hor')&&!/INPUT|SELECT/.test(document.activeElement?.tagName))render()},()=>{})}).catch(e=>{if(e?.code==='permission-denied'){simp=true;render()}});eqLiga();
+  document.body.classList.remove('fora');show();versao();
+  NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();NV.eq.ouvir('pedidos',l=>{PDS=l;sino();if(!EQ&&!dlg.open&&(tab==='def'||tab==='hor')&&!/INPUT|SELECT/.test(document.activeElement?.tagName))render()},()=>{})}).catch(e=>{if(e?.code==='permission-denied'){simp=true;render()}});eqLiga();
 }
 // conta criada mas ainda sem perfil: deixa um pedido e espera que o dono escolha
 async function pedir(u){let ja=null;try{ja=await NV.pedido.meu()}catch(e){}

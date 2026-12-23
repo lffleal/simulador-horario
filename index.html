@@ -22,7 +22,7 @@ header{background:var(--top);color:#fff;padding:calc(14px + env(safe-area-inset-
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
 header button,header select{background:#ffffff1c;border-color:#ffffff45;color:#fff}header option{color:#111;background:#fff}
 #mlabel{font:700 25px "Barlow Condensed",sans-serif;min-width:8.2em;text-align:center}
-#gear{flex:none;font-size:18px}@media(max-width:480px){.gt{display:none}#gear{width:48px;font-size:22px;padding:0}}.li select{flex:none;width:160px}#gear[aria-selected=true]{background:#fff;color:#0b4f49}body.sim header nav,body.sim #gear,body.eqp header nav,body.eqp #gear{display:none}.eql li{gap:10px}.eql .dd{flex:none;width:62px}.eql .nn{flex:1;display:flex;flex-wrap:wrap;gap:6px}.eql .pe{border:1px solid var(--line);border-radius:8px;padding:3px 9px}.eql .eu{background:#0f6b5f;color:#fff;font-weight:700}.eql .du{background:#6a1b9a;color:#fff;font-weight:700}.eql .we{background:var(--soft)}.eql .hj{box-shadow:inset 4px 0 #c2187a}body.fora header .mes,body.fora header nav,body.fora #gear{display:none}body.fora header{padding-bottom:14px}form{display:flex;flex-direction:column;gap:12px;max-width:420px}form label{display:flex;flex-direction:column;gap:4px}input[type=email],input[type=password]{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;padding:9px 12px;min-height:44px}
+#gear{flex:none;font-size:18px}@media(max-width:480px){.gt{display:none}#gear{width:48px;font-size:22px;padding:0}}.li select{flex:none;width:160px}#gear[aria-selected=true]{background:#fff;color:#0b4f49}@media(max-width:480px){header h1{font-size:22px!important}}#sino{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:48px;padding:0 10px}#sino[hidden],body.fora #sino{display:none}#sino.nov{background:#ffb020;color:#1b1300;border-color:#ffb020}body.sim header nav,body.sim #gear,body.eqp header nav,body.eqp #gear{display:none}.eql li{gap:10px}.eql .dd{flex:none;width:62px}.eql .nn{flex:1;display:flex;flex-wrap:wrap;gap:6px}.eql .pe{border:1px solid var(--line);border-radius:8px;padding:3px 9px}.eql .eu{background:#0f6b5f;color:#fff;font-weight:700}.eql .du{background:#6a1b9a;color:#fff;font-weight:700}.eql .we{background:var(--soft)}.eql .hj{box-shadow:inset 4px 0 #c2187a}body.fora header .mes,body.fora header nav,body.fora #gear{display:none}body.fora header{padding-bottom:14px}form{display:flex;flex-direction:column;gap:12px;max-width:420px}form label{display:flex;flex-direction:column;gap:4px}input[type=email],input[type=password]{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;padding:9px 12px;min-height:44px}
 nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:none;opacity:.85}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
 main{padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
@@ -65,14 +65,14 @@ table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-b
 @media print{header,.kpi,.demo,#tools,.leg{display:none!important}.gw{max-height:none;overflow:visible;border:0}@page{size:A3 landscape;margin:8mm}}
 </style></head><body>
 <header>
- <div class="row sp" style="flex-wrap:nowrap"><div><h1>Simulador de Horário</h1><small id="sy" role="status"></small></div><button id="gear" data-t="def" aria-label="Definições"><span aria-hidden="true">⚙</span> <span class="gt">Definições</span></button></div>
+ <div class="row sp" style="flex-wrap:nowrap"><div><h1>Simulador de Horário</h1><small id="sy" role="status"></small></div><div class="row" style="flex-wrap:nowrap;gap:8px"><button id="sino" hidden aria-label="Novidades"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg><b></b></button><button id="gear" data-t="def" aria-label="Definições"><span aria-hidden="true">⚙</span> <span class="gt">Definições</span></button></div></div>
  <div class="row mes"><button id="pm" aria-label="Mês anterior">‹</button><span id="mlabel"></span><button id="nm" aria-label="Mês seguinte">›</button></div>
  <nav role="tablist" id="tabs"><button role="tab" data-t="hor">Horário</button><button role="tab" data-t="ped">Pedidos</button><button role="tab" data-t="hem">Hemodinâmica</button><button role="tab" data-t="avi">Avisos</button><button role="tab" data-t="equ">Equipa</button></nav>
 </header>
 <main id="main"></main>
 <dialog id="dlg"><div class="sh" id="sh"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="config.js"></script><script src="nuvem.js"></script>
+<script>window.__V="4194ae55"</script><script src="config.js"></script><script src="nuvem.js"></script>
 <script type="module">
 const PDFJS_BASES = window.__PDFJS_BASE ? [window.__PDFJS_BASE] : ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
 const TIMES = {M31:[480,660],MT65:[660,1040],M1:[480,900],M12:[420,900],M19:[480,780],M2:[480,870],M4:[480,840],M9:[480,960],MT1:[480,1230],MT115:[420,1200],MT13:[480,1140],MT20:[480,1020],
@@ -598,6 +598,7 @@ function render(){
   document.body.classList.toggle('sim',!!simples());if(simples())tab='hor';
   $('#main').innerHTML=simples()?vSim():({hor:vHor,ped:vPed,hem:vHem,avi:vAvi,equ:vEqu,def:vDef})[tab]();
   const n=$('.gw');if(n&&pos){n.scrollLeft=sx;n.scrollTop=sy}
+  if(web())sino();
 }
 const loadBtn=()=>`<label class="file ${S.demo||!S.people.length||!S.prof?'pri':''}"><input type="file" id="pdf" accept=".pdf,.json,application/pdf,application/json" multiple>${tem()?'Carregar PDF do SISQUAL':'Carregar PDF do SISQUAL e regras'}</label>`;
 const onAsk=()=>!on&&DB&&remote&&!S.demo&&S.people.length?`<div class="demo row sp"><p><b>O trabalho está só neste aparelho.</b> Guarde-o online para a chefe o abrir já preenchido e continuar.</p><button class="pri" data-t="def">Ver como</button></div>`:'';
@@ -610,12 +611,14 @@ function vPed(){if(!S.people.length)return vaz();const ds=days(),lp=longAbs(),rq
   return `${carnAsk()}<section><h2>Pedidos, férias e ausências</h2><p class="mut">Se o mês já estiver preenchido, a app propõe só as trocas necessárias.</p>${lp.length?`<p>Ausentes no fim do mês anterior. A proposta mantém a ausência todo o mês, a não ser que toque em "Já voltou".</p><ul class="li">${lp.map(p=>`<li><span><b>${esc(short(p))}</b><br><span class="mut">${ABS[cell(p.id,ds[0]-1).off]}</span></span>${S.back?.[ds[0]+'|'+p.id]?`<button data-bk="${esc(p.id)}|0">Afinal continua ausente</button>`:`<button data-bk="${esc(p.id)}|1">Já voltou</button>`}</li>`).join('')}</ul>`:''}
   <div class="row"><select id="rp" aria-label="Pessoa">${S.people.map(p=>`<option value="${esc(p.id)}">${esc(short(p))}</option>`).join('')}</select><button id="rqgo">Marcar pedido, férias ou turno</button></div>
   <ul class="li">${rq.map(([d,id,q])=>`<li><button class="w" data-c="${esc(id)}|${d}"><b>${esc(short(person(id)))}</b>, ${dl(d)}<br><span class="mut">${esc(reqTxt(q))}</span></button><button data-rqd="${esc(id)}|${d}">Retirar</button></li>`).join('')||'<li class="mut">Sem pedidos neste mês.</li>'}</ul></section>`}
+// equipas da roda, pela ordem em que lhes toca; dentro de cada uma, pela ordem do lugar que sobra
+function gruposHD(tm){const R=S.prof?.roda;if(!R)return tm.length?[['',tm]]:[];const v=id=>{const i=R.vez.indexOf(id);return i<0?99:i},o=R.equipas.map((e,n)=>[`Grupo ${n+1}${e.length<2?' (o 2.º lugar roda por todos)':''}`,tm.filter(p=>e.includes(p.id)).sort((a,b)=>v(a.id)-v(b.id))]),r=tm.filter(p=>!R.equipas.flat().includes(p.id));if(r.length)o.push(['Outros',r]);return o.filter(x=>x[1].length)}
 function vHem(){if(!S.people.length)return vaz();const ds=days(),tm=S.people.filter(p=>p.posts.HEMO),{gp}=IDX,hd=ds.filter((d,i)=>gp[i].some(g=>g.a==='HEMO'||g.a==='PREV')).length;
   return `<section><h2>Hemodinâmica e prevenções</h2><p>${hd?`<b class="bad">${hd} ${hd===1?'dia incompleto':'dias incompletos'}.</b> `:'<b>Escala completa.</b> '}Escolha o que quer pôr e toque nos dias.</p>${!dono()?'':(()=>{const l=xRuns().map((x,n)=>({x,n})),li=({x,n})=>`<li><span><b>${rng(x.ds)}</b><br><span class="mut">${esc(short(person(x.id)))} ${x.c?'fica com dias seguidos':'está em duplicado (x)'}</span></span><button data-x="${n}">Trocar com quem?</button></li>`,m=({x})=>x.ds.some(d=>d>=ds[0]&&d<=ds.at(-1)),a=l.filter(m),b=l.filter(o=>!m(o));return(a.length?`<h3>A trocar neste mês (${a.length})</h3><ul class="li">${a.map(li).join('')}</ul>`:'')+(b.length?`<details><summary>A trocar noutros meses (${b.length})</summary><ul class="li">${b.map(li).join('')}</ul></details>`:'')})()}
   ${web()?eqHem():''}${dono()&&S.prof?.roda?`<div class="row"><button id="rod">Criar escala de ${rodaProx()}</button></div>`:''}
   <div class="row seg">${Object.entries(HM).map(([k,t])=>`<button data-hm="${k}" aria-pressed="${k===hm_}">${t}</button>`).join('')}</div>
   <div class="gw" style="max-height:none"><table class="g"><thead><tr><th class="n">Dia</th>${ds.map(d=>`<th class="${isWE(d)?'we':''}"><b>${d-ds[0]+1}</b><br>${isHoliday(T(d))?'fer.':WD[wday(T(d))]}</th>`).join('')}</tr></thead><tbody>
-  ${tm.map(p=>`<tr><th class="n"><button data-p="${esc(p.id)}">${esc(short(p))}</button></th>${ds.map(d=>`<td class="${isWE(d)?'we':''}${dupl(p.id,d)?' dx':''}"><button data-hc="${esc(p.id)}|${d}" aria-label="${esc(short(p))}, ${dl(d)}">${cellHtml(cell(p.id,d))}</button></td>`).join('')}</tr>`).join('')||'<tr><td>Ninguém tem o posto Hemodinâmica. Defina-o em Equipa.</td></tr>'}
+  ${gruposHD(tm).map(([t,l])=>(t?`<tr class="grp"><td colspan="${ds.length+1}"><span>${t}</span></td></tr>`:'')+l.map(p=>`<tr><th class="n"><button data-p="${esc(p.id)}">${esc(short(p))}</button></th>${ds.map(d=>`<td class="${isWE(d)?'we':''}${dupl(p.id,d)?' dx':''}"><button data-hc="${esc(p.id)}|${d}" aria-label="${esc(short(p))}, ${dl(d)}">${cellHtml(cell(p.id,d))}</button></td>`).join('')}</tr>`).join('')).join('')||'<tr><td>Ninguém tem o posto Hemodinâmica. Defina-o em Equipa.</td></tr>'}
   <tr><th class="n">&nbsp;Na sala / prev.</th>${ds.map((d,i)=>{const b=gp[i].some(g=>g.a==='HEMO'||g.a==='PREV');return`<td class="${b?'gap':''}">${isWE(d)?'':have(d,'HEMO',0)+'/'}${have(d,'PREV',2)}</td>`}).join('')}</tr></tbody></table></div>
   </section>`}
 function vDef(){return `${web()&&donos?vPds():''}<section><h2>Importar</h2><p>${tem()?`A equipa já está guardada (${S.people.length} pessoas). Só precisa de importar quando houver um horário do SISQUAL ou uma escala anual novos.`:'Carregue o ficheiro de regras da equipa e o PDF do SISQUAL. Pode escolher os dois ao mesmo tempo.'}</p><div class="row">${loadBtn()}<label class="file"><input type="file" id="xhd" accept=".xlsx">Carregar escala anual da Hemodinâmica (Excel)</label></div></section>
@@ -1051,20 +1054,21 @@ function publica(){const E=eDe(0),A={};for(const d in E.d){if(!Object.keys(E.d[d
   for(const y in A){const no=o=>srt(Object.fromEntries(Object.entries(o).filter(([d])=>ym(d).startsWith(y)))),j=JSON.stringify({n:srt(E.n),d:srt(A[y].d),x:no(E.x),hol:no(E.hol),ap:srt(E.ap)});if(HR.get(y)!==j){HR.set(y,j);NV.db.doc('hemo/'+y).set({j,em:Date.now()}).catch(e=>console.warn(e))}}}
 function eqSync(){clearTimeout(eqt);eqt=setTimeout(()=>{if(!on||!eqOk||!trOk||!tem())return;if(busy||pushing||dlg.open&&PR)return eqSync();if(!aplicar())publica()},900)}
 function eqLiga(){NV.eq.ouvir('hemo',l=>{const era=eqOk;eqOk=true;HR=new Map(l.map(x=>[x.id,x.j]));if(EQ||(!era&&tab==='def'))render();if(on)eqSync()},()=>{eqOk=false;if(EQ?.so)semAcesso()});
-  NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}if(on)eqSync()},()=>{trOk=false})}
+  NV.eq.ouvir('trocas',l=>{TR=l.map(t=>({...t,da:t.da||[],por:t.por||[]}));trOk=true;if(EQ||tab==='hem'){if(!dlg.open)render()}sino();if(on)eqSync()},()=>{trOk=false})}
 function semAcesso(){EQ=null;document.body.classList.remove('eqp');fora('<h2>Ainda sem acesso</h2><p>A sua conta deixou de ter acesso. Fale com quem gere a app.</p><div class="row"><button data-g="out">Sair</button></div>')}
 function reapl(y){for(const t of TR)if(S.htr?.[t.id]&&[...t.da,...t.por].some(d=>ym(d).startsWith(y+'')))delete S.htr[t.id];eqSync()}
 
 /* ---------- ecrã da equipa ---------- */
 function eEq(){const E={n:{},d:{},x:{},hol:{},ap:{},mal:{}};for(const s of HR.values()){const o=JSON.parse(s);for(const k of['n','d','x','hol','ap'])Object.assign(E[k],o[k])}
   if(EQ?.so)HOL=E.hol;for(const t of aceites()){if(E.ap[t.id]===2)E.mal[t.id]=1;if(E.ap[t.id])continue;if(trVale(E,t))pousa(E,trMuda(E,t));else if(!trFeita(E,t))E.mal[t.id]=1}return E}
-function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga()}
+function abrirEq(u,eu){S=fresh();const n=new Date();S.y=n.getFullYear();S.m=n.getMonth();if(S.y<2027){S.y=2027;S.m=0}EQ={eu,so:1};document.body.classList.remove('fora');document.body.classList.add('eqp');say('');$('#main').innerHTML='<p>A abrir a escala…</p>';eqLiga();versao()}
 const semana=d=>{const w=wday(T(d));return w===5?[d,d+1,d+2]:w===6?[d-1,d,d+1]:w===0?[d-2,d-1,d]:[d]};
 const bloco=(E,id,d)=>{const l=semana(d).filter(x=>E.d[x]?.[id]);return l.some((x,i)=>i&&x!==l[i-1]+1)?[d]:l};
 const segue=(E,id,g,p=[])=>g.some(d=>[d-1,d+1].some(x=>!g.includes(x)&&!p.includes(x)&&E.d[x]?.[id]));
 const nEq=(E,id)=>esc(E.n[id]||'Colega');
 const trTxt=(E,t,eu)=>{const o=t.de===eu?t.para:t.de,dou=t.de===eu?t.da:t.por,faz=t.de===eu?t.por:t.da,v=(q,l)=>l.length?`<b>${q}</b> faz ${rng(l)}`:`<b>${q}</b> não faz nada em troca`;return eu===t.de||eu===t.para?v(nEq(E,o),dou)+'<br>'+v('Eu',faz).replace('Eu</b> faz','Eu</b> faço').replace('Eu</b> não faz','Eu</b> não faço'):v(nEq(E,t.para),t.da)+'<br>'+v(nEq(E,t.de),t.por)};
-function rEq(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textContent=MONTHS[S.m][0].toUpperCase()+MONTHS[S.m].slice(1)+' '+S.y;
+function rEq(){rEq0();sino()}
+function rEq0(){const E=eEq(),eu=EQ.eu,ds=days(),hj=eqHoje();$('#mlabel').textContent=MONTHS[S.m][0].toUpperCase()+MONTHS[S.m].slice(1)+' '+S.y;
   if(!HR.size){$('#main').innerHTML='<p>A escala ainda não está disponível. Aparece aqui logo que o horário seja aberto por quem o gere.</p>'+eqFim();return}
   const pd=TR.filter(t=>t.estado==='pedida'),rec=pd.filter(t=>t.para===eu),env=pd.filter(t=>t.de===eu),hist=TR.filter(t=>t.estado!=='pedida'&&(t.de===eu||t.para===eu)).sort((a,b)=>b.emR-a.emR).slice(0,20);
   const dup=Object.keys(E.x).map(Number).filter(d=>d>=hj&&E.x[d]===eu&&eDup(E,d,eu)).sort((a,b)=>a-b).filter((d,i,l)=>l[i-1]!==d-1);
@@ -1106,6 +1110,25 @@ document.addEventListener('change',e=>{if(e.target.id==='eqm'){soMeus=e.target.c
 function eqHem(){if(!trOk||!eqOk)return'';const eu=donos?.find(x=>x.papel==='dono')?.pessoa,E={n:Object.fromEntries(S.people.map(p=>[p.id,short(p)]))},l=aceites().reverse().slice(0,30),n=TR.filter(t=>t.estado==='pedida'&&t.para===eu).length;
   return`${eu&&person(eu)?`<div class="row"><button class="${n?'pri':''}" data-eqo="${esc(eu)}">As minhas trocas${n?` (${n} por responder)`:''}</button></div>`:''}${l.length?`<details><summary>Trocas feitas pela equipa (${l.length})</summary><ul class="li">${l.map(t=>`<li><span>${trTxt(E,t)}</span><span class="mut">${S.htr?.[t.id]===2?'Não entrou':new Date(t.emR).toLocaleDateString('pt-PT')}</span></li>`).join('')}</ul></details>`:''}`}
 
+/* ---------- campainha: versão nova, pedidos de acesso e trocas ---------- */
+var VN=false,VT=null;
+const vKey=()=>'simhorario.visto.'+(NV.user()?.uid||''),visto=()=>{let v=+localStorage.getItem(vKey());if(!v){v=Date.now();localStorage.setItem(vKey(),v)}return v};
+// lista de novidades: [texto, botão, novo]. As que pedem resposta contam até serem tratadas; as outras só até serem vistas
+function novas(desde=visto()){const o=[],meu=EQ?.eu||(dono()?donos?.find(x=>x.papel==='dono')?.pessoa:null),E=EQ?eEq():{n:Object.fromEntries((S?.people||[]).map(p=>[p.id,short(p)]))};
+  if(VN)o.push(['<b>Há uma versão nova da app.</b>','<button class="pri" data-sn="v">Atualizar</button>',1]);
+  if(!EQ?.so&&dono())for(const p of PDS.filter(p=>!p.recusado))o.push([`<b>${esc(p.nome||p.id)}</b> pede acesso à app.`,'<button class="pri" data-sn="p">Ver</button>',1]);
+  if(meu)for(const t of TR.filter(t=>t.estado==='pedida'&&t.para===meu))o.push([`<b>${nEq(E,t.de)} propõe-lhe uma troca.</b><br>${trTxt(E,t,meu)}`,'<button class="pri" data-sn="t">Responder</button>',1]);
+  const max=Date.now()-14*864e5;for(const t of TR.filter(t=>t.emR>max&&(t.estado==='aceite'?!EQ?.so||t.de===meu||t.para===meu:t.estado==='recusada'&&t.de===meu)).sort((a,b)=>b.emR-a.emR).slice(0,15))o.push([`<b>${t.estado==='aceite'?'Troca feita':nEq(E,t.para)+' recusou a troca'}</b>, ${new Date(t.emR).toLocaleDateString('pt-PT')}<br>${trTxt(E,t,meu)}`,'',t.emR>desde?1:0]);
+  return o}
+function sino(){const b=$('#sino');if(!b||!NV?.user?.())return;const n=novas().filter(x=>x[2]).length;b.hidden=simples()&&!n;b.classList.toggle('nov',n>0);b.querySelector('b').textContent=n||'';b.setAttribute('aria-label',n?`Novidades: ${n}`:'Sem novidades')}
+async function versao(){try{const r=await fetch('./sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).match(/horario-([0-9a-f]{8})/)?.[1];VN=!!(v&&window.__V&&v!==window.__V);sino()}catch(e){}}
+function abreSino(){const d=visto();localStorage.setItem(vKey(),Date.now());const l=()=>novas(d);open(()=>head('Novidades')+`<ul class="li">${l().map(([t,b,n])=>`<li><span class="${n?'nv':''}">${t}</span>${b}</li>`).join('')||'<li class="mut">Sem novidades. A app está atualizada.</li>'}</ul>`);sino();versao().then(()=>{if(dlg.open&&VN&&$('#sh h2')?.textContent==='Novidades')again()})}
+document.addEventListener('click',async e=>{if(e.target.closest('#sino'))return abreSino();const b=e.target.closest('[data-sn]');if(!b)return;const k=b.dataset.sn;
+  if(k==='v'){b.disabled=true;b.textContent='A atualizar…';if(on){clearTimeout(ptm);await push()}return location.reload()}
+  dlg.close();if(k==='p'){tab='def';render();return scrollTo(0,0)}
+  if(!EQ){const eu=donos?.find(x=>x.papel==='dono')?.pessoa;if(eu){EQ={eu};document.body.classList.add('eqp')}}render();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)versao()});setInterval(versao,9e5);
+
 
 /* ======================= Entrada com conta (só na versão com endereço próprio) ======================= */
 var NV,donos=null,novo=false,simp=false,verCh=false; // simp: conta da chefia, só vê o horário
@@ -1129,8 +1152,8 @@ async function entrar(u){
   S=o&&!o.demo?migrate(o):fresh();first=null;const r=await connect();
   if(r==='nao'){DB=null;remote=null;limpar();return pedir(u)}
   first=()=>{firstSync();render()};if(remote)firstSync();
-  document.body.classList.remove('fora');show();
-  NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();NV.eq.ouvir('pedidos',l=>{PDS=l;if(!EQ&&!dlg.open&&(tab==='def'||tab==='hor')&&!/INPUT|SELECT/.test(document.activeElement?.tagName))render()},()=>{})}).catch(e=>{if(e?.code==='permission-denied'){simp=true;render()}});eqLiga();
+  document.body.classList.remove('fora');show();versao();
+  NV.acesso.list().then(l=>{donos=l.sort((a,b)=>a.e<b.e?-1:1);simp=false;render();NV.eq.ouvir('pedidos',l=>{PDS=l;sino();if(!EQ&&!dlg.open&&(tab==='def'||tab==='hor')&&!/INPUT|SELECT/.test(document.activeElement?.tagName))render()},()=>{})}).catch(e=>{if(e?.code==='permission-denied'){simp=true;render()}});eqLiga();
 }
 // conta criada mas ainda sem perfil: deixa um pedido e espera que o dono escolha
 async function pedir(u){let ja=null;try{ja=await NV.pedido.meu()}catch(e){}
