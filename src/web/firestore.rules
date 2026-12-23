@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function conta() { return request.auth != null && request.auth.token.email_verified == true; }
+    function dono() { return conta() && request.auth.token.email == 'EMAIL_DO_DONO'; }
+    function equipa() { return dono() || (conta() && exists(/databases/$(db)/documents/acesso/$(request.auth.token.email))); }
+    match /horario/{doc} { allow read, write: if equipa(); }
+    match /acesso/{email} { allow read, write: if dono(); }
+  }
+}

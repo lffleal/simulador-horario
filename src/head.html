@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulador de Horário</title>
+<meta name="claude:search" content="Aplicação para construir e simular o horário mensal de uma equipa de enfermagem por turnos. Lê o PDF do SISQUAL, recebe a escala de Hemodinâmica, férias e pedidos, segue um roulement, mostra faltas de cobertura por posto, avisa sobre descansos e regras, sugere quem pode cobrir um turno e preenche o mês automaticamente. Grelha colorida de pessoas por dias; também conhecida como escala, rota ou planeador de turnos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101716);--soft:light-dark(#eef4f2,#1b2523);--ink:light-dark(#14211e,#e8f0ed);--mut:light-dark(#53645f,#a3b4ae);--line:light-dark(#d5dfdb,#30403b);
+--top:#0b4f49;--acc:light-dark(#0d6b62,#5ccbbb);--on:light-dark(#fff,#06211d);--bad:light-dark(#b3261e,#ff8f85);--badbg:light-dark(#fde7e4,#4a1d19);--warn:light-dark(#8f4e00,#f0b260);--warnbg:light-dark(#fff0d6,#40300f);--we:light-dark(#e6edeb,#222e2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1.1}
+h1{font-size:32px}h2{font-size:27px}h3{font-size:21px}p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.file{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.file{display:inline-flex;align-items:center;gap:8px}.file input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-offset:1px}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+header{background:var(--top);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+header button,header select{background:#ffffff1c;border-color:#ffffff45;color:#fff}header option{color:#111;background:#fff}
+#mlabel{font:700 25px "Barlow Condensed",sans-serif;min-width:8.2em;text-align:center}
+#gear{flex:none;font-size:18px}@media(max-width:480px){.gt{display:none}#gear{width:48px;font-size:22px;padding:0}}.li select{flex:none;width:160px}#gear[aria-selected=true]{background:#fff;color:#0b4f49}body.fora header .mes,body.fora header nav,body.fora #gear{display:none}body.fora header{padding-bottom:14px}form{display:flex;flex-direction:column;gap:12px;max-width:420px}form label{display:flex;flex-direction:column;gap:4px}input[type=email],input[type=password]{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;padding:9px 12px;min-height:44px}
+nav{display:flex;gap:4px;overflow-x:auto}nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:none;opacity:.85}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+main{padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.demo{background:var(--soft);padding:12px 14px;border-radius:10px}
+.kpi{display:flex;flex-wrap:wrap;gap:6px 26px}.kpi button{border:0;padding:0;background:none;text-align:left}.kpi b{font:700 30px "Barlow Condensed",sans-serif;margin-right:6px}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.mut{color:var(--mut)}.sm{font-size:14px}
+.gw{overflow:auto;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);border:1px solid var(--line);border-radius:10px;overscroll-behavior-x:contain}
+table.g{border-collapse:separate;border-spacing:0;font-size:13px}
+.g th,.g td{border-right:1px solid light-dark(#6f837d,#7d928b);border-bottom:1px solid var(--line);padding:0;height:36px;text-align:center;background:var(--bg)}
+.g thead th{position:sticky;top:0;z-index:2;font-weight:400}.g thead tr:nth-child(2) th{top:44px}
+.g .n{position:sticky;left:0;z-index:1;text-align:left;width:138px;min-width:138px;max-width:138px;font-weight:400}.g thead .n{z-index:3;padding:0 8px}
+.g .grp td{height:26px;background:var(--soft);text-align:left;font-weight:700}.g .grp span{position:sticky;left:8px}
+.g .we{background:var(--we)}
+.g button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;min-height:36px;height:100%;min-width:43px;border:0;border-radius:0;background:none;padding:2px 1px;line-height:1.15}
+.g .n button{align-items:flex-start;padding:2px 8px;overflow:hidden;white-space:nowrap}
+.g thead button{min-height:43px}.g .gap{background:var(--badbg);color:var(--bad);font-weight:700}
+.g .l3 button{box-shadow:inset 0 0 0 2px var(--bad)}.g .l2 button{box-shadow:inset 0 0 0 2px var(--warn)}
+.q{font-style:normal;font-weight:700;font-size:12px;line-height:18px;min-width:13px;text-align:center;border-radius:3px;display:inline-block;color:var(--mut)}.q.v{background:light-dark(#cdebd3,#1d4a2a);color:light-dark(#0d4a1e,#b9f0c6)}.q.r{background:light-dark(#c62d22,#ff8f85);color:light-dark(#fff,#2b0502)}.q.o{background:light-dark(#ffb74d,#f0a640);color:#3a2000}
+.g .rp th,.g .rp td{height:26px}.g .rp button{flex-direction:row;min-height:26px;gap:1px;padding:2px 1px}.g .rp .n span{padding:0 8px}.g .rpb{position:sticky;left:0;width:auto;min-height:30px;padding:2px 8px;font-weight:700}
+.g .h{min-width:62px;padding:0 6px;font-variant-numeric:tabular-nums}
+.c{display:inline-block;font-weight:700;font-size:12px;line-height:1.25;border-radius:3px;padding:1px 3px;background:#fff;color:#000;box-shadow:inset 0 0 0 1px #0003;white-space:nowrap}
+.c.au{border-bottom:2px dotted #0009}
+.k-HEMO{background:#d1802e}.k-PREV{background:#ff8000;color:#123d00}.k-CIC{background:#3d9bff}.k-REAB{background:#9a9aff}.k-REABENS{background:linear-gradient(#9a9aff 50%,#ffff80 50%)}.k-ENSINOS{background:#ffff80}.k-ECO{background:#ff8040}
+.k-RECOBRO{background:#ff4a4a}.k-PACES{color:#00760a}.k-MEDCIR{background:linear-gradient(#fff 68%,#ff80ff 68%)}.k-EXTRA{background:#008000;color:#fff}.k-INT{background:#e9e9e9}.k-ABS{color:#ad1e3a;font-style:italic}.k-OFF{font-weight:400;background:none;color:var(--mut);box-shadow:none}
+.rq{position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:#c2187a}.g td button{position:relative}#main section{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(620px,100%);max-width:100%;max-height:88dvh;border-radius:14px;overflow:auto}
+dialog::backdrop{background:#0008}@media(max-width:640px){dialog{margin:auto 0 0;border-radius:14px 14px 0 0}}
+.sh{padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.li{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.li>li{border-bottom:1px solid var(--line);padding:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.li>li>button.w{border:0;padding:2px 0;text-align:left;flex:1;background:none}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.seg button{padding:6px 10px}.seg small{display:block;font-size:13px}
+.st{display:inline-flex;align-items:center;gap:4px}.st button{padding:0;width:44px}.st b{min-width:1.4em;text-align:center}
+label.ck{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin-right:14px}label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+input[type=text],input[type=number],input[type=search],textarea{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 12px;min-height:44px}
+table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-bottom:1px solid var(--line);padding:4px;text-align:center}.r th:first-child{text-align:left}.r input{width:46px;padding:4px;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;max-width:calc(100% - 32px);z-index:9}
+@media print{header,.kpi,.demo,#tools,.leg{display:none!important}.gw{max-height:none;overflow:visible;border:0}@page{size:A3 landscape;margin:8mm}}
+</style></head><body>
+<header>
+ <div class="row sp" style="flex-wrap:nowrap"><div><h1>Simulador de Horário</h1><small id="sy" role="status"></small></div><button id="gear" data-t="def" aria-label="Definições"><span aria-hidden="true">⚙</span> <span class="gt">Definições</span></button></div>
+ <div class="row mes"><button id="pm" aria-label="Mês anterior">‹</button><span id="mlabel"></span><button id="nm" aria-label="Mês seguinte">›</button></div>
+ <nav role="tablist" id="tabs"><button role="tab" data-t="hor">Horário</button><button role="tab" data-t="ped">Pedidos</button><button role="tab" data-t="hem">Hemodinâmica</button><button role="tab" data-t="avi">Avisos</button><button role="tab" data-t="equ">Equipa</button></nav>
+</header>
+<main id="main"></main>
+<dialog id="dlg"><div class="sh" id="sh"></div></dialog>
+<div id="toast" role="status" hidden></div>

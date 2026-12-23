@@ -1,0 +1,7 @@
+*.pdf
+*.xlsx
+*copia*.json
+regras*.json
+arranque*.json
+src/web/dist/
+src/index.html
