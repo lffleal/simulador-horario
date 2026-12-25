@@ -73,7 +73,7 @@ table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-b
 <main id="main"></main>
 <dialog id="dlg"><div class="sh" id="sh"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script>window.__HD=1;window.__V="dc5f4aa2"</script><script src="config.js"></script><script src="nuvem.js"></script>
+<script>window.__HD=1;window.__V="48412ef8"</script><script src="config.js"></script><script src="nuvem.js"></script>
 <script type="module">
 const PDFJS_BASES = window.__PDFJS_BASE ? [window.__PDFJS_BASE] : ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
 const TIMES = {M31:[480,660],MT65:[660,1040],M1:[480,900],M12:[420,900],M19:[480,780],M2:[480,870],M4:[480,840],M9:[480,960],MT1:[480,1230],MT115:[420,1200],MT13:[480,1140],MT20:[480,1020],
@@ -352,6 +352,9 @@ let OFFS={}; // dia da primeira posição do roulement de cada pessoa, nesta pro
 const phase=(p,d)=>{const o=p.anchor??OFFS[p.id];if(!p.rot||o==null)return null;const s=seqOf(),n=s.length;return s[(((d-o)%n)+n)%n]};
 const kind=i=>isN(i)?'N':covers(i,0)&&covers(i,1)?'MT':covers(i,0)?'M':'T';
 const fits=(ph,i)=>ph==='N'?isN(i):(ph==='D'||ph==='F')?false:!isN(i);
+// 1 ou 2: que folga do roulement é este dia (0 se não for folga)
+const folga=(p,d)=>phase(p,d)!=='F'?0:phase(p,d-1)!=='F'?1:2;
+const compOk=(p,d,i)=>{const f=folga(p,d);return(f===1?/^[NT]$/:f===2?/^M$/:/^$/).test(kind(i))};
 // depois de preencher: D a seguir a cada noite; por semana um DC e um DS; feriado Fe; o resto F
 function relabel(){const ds=days();for(const p of S.people){const o=cells()[p.id];if(!o||!ds.some(d=>o[d]?.ao))continue;let wk=null,k=0;
   for(const d of ds){const w=Math.floor((d+3)/7);if(w!==wk){wk=w;k=0}const c=o[d];if(c&&!c.ao){if(c.off==='DC'||c.off==='DS')k++;continue}
@@ -385,7 +388,7 @@ function probe(p,d,it,back){
   if(it.em)add(0,`Emprestado: ${AREA[it.a]}`);else if(!it.x){const el=it.a==='REABENS'?p.posts.REAB:it.a==='ECO'?1:p.posts[it.a];if(!el)add(back?2:3,`${back?'Fora do':'Não pertence ao'} grupo de ${AREA[it.a]}`);else if(el===4)add(2,`Só faz ${AREA[it.a]} em último recurso`)}
   const q=req(id,d);if(q?.no&&!prev){const hit=[0,1,2].filter(k=>q.no.includes('MTN'[k])&&covers(it,k));if(hit.length)add(2,`Contra o pedido: ${reqTxt(q)}`)}
   if(r.hab&&!prev&&!p.pat?.some(x=>x.d===wday(T(d))&&(x.c===it.c||x.ou?.c===it.c)))add(2,'Fora do padrão semanal desta pessoa');
-  if(p.rot===2&&p.anchor!=null&&!prev&&!fits(phase(p,d),it))add(2,`Fora do roulement combinado (seria ${phase(p,d)})`);
+  if(p.rot===2&&p.anchor!=null&&!prev&&!fits(phase(p,d),it)&&!compOk(p,d,it))add(2,`Fora do roulement combinado (seria ${phase(p,d)})`);
   const near=[];for(let x=d-2;x<=d+2;x++)for(const o of its(id,x))if(o!==it)near.push([o,x,x*1440+o.s,x*1440+o.e]);
   if(!prev){
     if((r.noM||0)&&it.s<720)add(3,RULES.noM);
@@ -481,17 +484,19 @@ async function autofill(ms,onp,soft){
   const seq=seqOf(),st={};
   const com=ppl.filter(p=>S.sal?.[p.id]&&!p.r?.fs),med=com.reduce((x,p)=>x+prevSal(p),0)/(com.length||1);
   const init=()=>{for(const p of ppl){const s=stats(p);st[p.id]={x:S.sal?.[p.id]?Math.max(-600,Math.min(600,(s.pr-med)*.3)):0,h:s.h,t:s.t,n:s.n,w:s.w,pv:s.pv,sp:{},mm:0};for(const d of ds)for(const i of its(p.id,d))if(SPEC.has(i.a))st[p.id].sp[i.a]=(st[p.id].sp[i.a]||0)+1}};
-  const mm=(p,d,i)=>{const f=phase(p,d);return f&&!isP(i)&&!fits(f,i)?1:0};
+  const mm=(p,d,i)=>{const f=phase(p,d);return f&&!isP(i)&&!fits(f,i)?compOk(p,d,i)?.4:1:0};
   const acc=(p,d,i,g)=>{const s=st[p.id];s.h+=g*mins(i);if(isN(i))s.n+=g;if(!isP(i)&&isWE(d))s.w+=g;if(isP(i))s.pv+=g*(i.e-i.s);if(SPEC.has(i.a))s.sp[i.a]=(s.sp[i.a]||0)+g;s.mm+=g*mm(p,d,i)};
   const put=(p,d,i)=>{addIt(p.id,d,i);acc(p,d,i,1)},cut=(p,d,i)=>{rmIt(p.id,d,i);acc(p,d,i,-1)};
-  const postOf=i=>i.a==='REABENS'?'REAB':i.a;
+  const[W1,W2,W3,W4,W5,PEVI,EQF]=globalThis.__W||[90,20,250,60,300,600,1]; // peso do roulement base
+  let emComp=false;const postOf=i=>i.a==='REABENS'?'REAB':i.a;
   const costOf=(p,d,i,low,pat)=>{const post=p.posts[postOf(i)];if(!post||(post===4&&!low&&!pat&&st[p.id].h>st[p.id].t*.75))return 1/0;
     if(fic(i))return 1/0; // M1 de estatuto (trabalhador-estudante): só a chefe o põe
     const c=cell(p.id,d);if(c?.off)return 1/0; // folgas e ausências marcadas à mão são respeitadas
     if(c?.i?.some(x=>!x.au&&!isP(x)))return 1/0; // turno posto à mão: a app não mexe nem acrescenta nada nesse dia
+    if(p.rot===2&&!isP(i)&&!fits(phase(p,d),i)&&!(emComp&&compOk(p,d,i)))return 1/0; // fora do roulement, só a compensar
     const s=st[p.id],over=s.h+mins(i)-s.t,q=req(p.id,d);if(!isP(i)&&!pat&&(over>600||(p.r?.maxH&&over>0)))return 1/0;
     let w=(post===2?90:0)+(AVOID.has(p.id+'|'+d)?160:0);for(const[l,m]of probe(p,d,i)){if(l>2||m.startsWith('Duas noites seguidas')||(l===2&&!(post===4&&m.startsWith('Só faz'))))return 1/0;w+=l===2?200:l===1?90:0}
-    const f=phase(p,d);if(f&&!isP(i))w+=fits(f,i)?-45:f==='D'||f==='F'?35:22;
+    const f=phase(p,d);if(f&&!isP(i))w+=fits(f,i)?-W1:compOk(p,d,i)?W2:f==='D'||f==='F'||isN(i)?W3:W4;
     if(q?.pr&&(q.pr===kind(i)))w-=300;if(p.r?.pN)w+=isN(i)?-35:20;
     if(p.posts.HEMO&&!isP(i)){if(isWE(d))w+=30;if(i.a==='UCIC')w+=isN(i)?0:15;if(kind(i)==='T'&&its(p.id,d-1).some(isP))w-=45}
     return w+100*(s.h+s.x+mins(i))/Math.max(s.t,600)+(over>0?over/8:0)+(isWE(d)&&!isP(i)?s.w*s.w*5:0)+(isN(i)?s.n*8:0)+(isP(i)?s.pv/90:0)+(SPEC.has(i.a)?(s.sp[i.a]||0)*22:0)+Math.random()*9};
@@ -505,10 +510,10 @@ async function autofill(ms,onp,soft){
   const mix=l=>l.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),hd=p=>!!p.posts.HEMO;
   const wd=ds.filter(d=>!isWE(d));
   // roulement: quem vem do mês anterior continua a sua sequência; os outros repartem-se pelas posições
-  const offsets=()=>{OFFS={};const n=seq.length;for(const h of['UCIC','INT']){const cnt=Array(n).fill(0),rest=[],prs=(S.prof?.pares||[]).filter(x=>x[0]===h);
+  const offsets=()=>{OFFS={};const n=seq.length;for(const h of['UCIC','INT']){const cnt=Array(n).fill(0),rest=[],tot=ppl.filter(p=>p.home===h&&p.rot).length,prs=(S.prof?.pares||[]).filter(x=>x[0]===h);
       for(const p of mix(ppl.filter(p=>p.home===h&&p.rot))){if(p.anchor!=null){cnt[(((p.anchor-d0)%n)+n)%n]++;continue}
         let bo=-1,bs=1;for(let o=0;o<n;o++){let m=0;for(let d=d0-10;d<d0;d++)for(const i of its(p.id,d))if(!isP(i))m+=seq[(((d-d0-o)%n)+n)%n]===kind(i)?1:-1;if(m>bs){bs=m;bo=o}}
-        if(bo>=0){OFFS[p.id]=d0+bo;cnt[bo]++}else rest.push(p)}
+        if(bo>=0&&!(EQF&&runs%2&&cnt[bo]>=Math.ceil(tot/n))){OFFS[p.id]=d0+bo;cnt[bo]++}else rest.push(p)}
       for(const p of rest){let bo=0,bs=1/0;for(let o=0;o<n;o++){const pr=ppl.filter(x=>x!==p&&OFFS[x.id]===d0+o&&prs.some(g=>g[1].includes(p.id)&&g[1].includes(x.id))).length;const s=cnt[o]*10+pr*7+Math.random();if(s<bs){bs=s;bo=o}}OFFS[p.id]=d0+bo;cnt[bo]++}}};
   // turno de dia de quem está em roulement: UCIC/Internamento, Médico-Cirúrgica ou Paces
   const dayTurn=(p,d,low)=>{let b=null,bc=1/0;for(const a of mix(['MEDCIR','PACES',p.home]))if(p.posts[a])for(const i of opts(d,a)){if(isN(i))continue;const f=phase(p,d);const c=costOf(p,d,i,low)+(f==='MT'&&kind(i)!=='MT'&&i.a!=='PACES'?55:0)-(SPEC.has(a)?18:0);if(c<bc){bc=c;b=i}}if(b)put(p,d,b);return !!b};
@@ -519,6 +524,41 @@ async function autofill(ms,onp,soft){
       for(const d of ds)while(miss(d,'HEMO',0)>0&&miss(d,'PREV',2)>0&&bundle(false,[[d,A('MT9','HEMO')],[d,A('TN11','PREV')]]));
       for(const d of mix(ds))one(d,'PREV',false)}
     for(const d of wd)if(S.hdAuto)one(d,'HEMO',false)};
+  // turnos do roulement perdidos por folga (pedida ou marcada à mão), menos os que já foram repostos
+  const compFalta=p=>ds.reduce((n,d)=>{const c=cell(p.id,d),f=phase(p,d);if(folga(p,d)===1&&its(p.id,d).some(i=>compOk(p,d,i)))n--;return n+((f==='MT'||f==='N')&&!c?.i?.length&&!c?.fi&&(req(p.id,d)?.no||(c?.off&&!c.ao&&!(c.off in ABS)))?1:0)},0);
+  // quem tem roulement combinado e perdeu turnos (folga pedida, por exemplo) repõe as horas nas folgas: N + descanso, ou T e no dia seguinte M
+  // tira=true: o mês já está cheio, por isso o turno passa de um colega, de preferência com mais horas
+  const compensa=(who,tira)=>{emComp=true;for(const p of who){if(!p.rot||phase(p,d0)==null)continue;const s=st[p.id],falta=()=>s.t-s.h,quer=(d,i)=>{const n=req(p.id,d)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
+    for(let g=0;g<12&&compFalta(p)>0&&falta()>390;g++){let best=null;
+      for(const d of mix(ds)){if(folga(p,d)!==1||folga(p,d+1)!==2||!ds.includes(d+1)||cell(p.id,d)||cell(p.id,d+1))continue;
+        // cada hipótese é [dia, turno, colega que o cede]
+        const quem=(x,k)=>{const o=[];for(const a of['MEDCIR','PACES',p.home])if(p.posts[a])for(const i of(k==='N'?(a===p.home&&miss(x,a,2)>0?[A('N1',a)]:[]):opts(x,a)))if(kind(i)===k)o.push([x,i,null]);
+          if(tira&&!o.length)for(const q of ppl)if(q!==p&&q.rot!==2)for(const i of its(q.id,x))if(i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&st[q.id].t-st[q.id].h+mins(i)<Math.max(780,falta()))o.push([x,i,q]);
+          return o.filter(([x,i])=>!quer(x,i))};
+        const L=[];if(!req(p.id,d+1)?.no?.includes('M'))for(const n of quem(d,'N'))L.push([n]);
+        const M=quem(d+1,'M');for(const t of quem(d,'T'))for(const m of M)L.push([t,m]);
+        for(const l of L){const h=l.reduce((v,[,i])=>v+mins(i),0),r=Math.abs(falta()-h);if(r>=falta())continue;let c=r/6,ok=true;const feito=[];
+          for(const[x,i,q]of l){if(q)cut(q,x,i);feito.push([x,i,q]);const w=costOf(p,x,i);if(w===1/0){ok=false;put(p,x,i);break}c+=w;if(q)c+=Math.max(0,st[q.id].t-st[q.id].h)/3;put(p,x,i)}
+          for(const[x,i,q]of feito.reverse()){cut(p,x,i);if(q)put(q,x,i)}
+          if(ok&&(!best||c<best.c))best={c,l}}}
+      if(!best)break;for(const[x,i,q]of best.l){if(q)cut(q,x,i);put(p,x,i)}}}
+    emComp=false};
+  // troca direta: o colega fica com o turno que a pessoa larga (dia L) e dá-lhe em troca a noite da 1.ª folga, ou a tarde e a manhã seguintes
+  const permuta=(p,L,it)=>{if(!p.rot||phase(p,d0)==null||!compFalta(p))return false;emComp=true;let best=null;const nao=(x,i)=>{const n=req(p.id,x)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
+    for(const q of mix(ppl)){if(q===p||q.rot===2||!q.posts[postOf(it)]||req(q.id,L)?.no||its(q.id,L).some(i=>!isP(i)))continue;
+      for(const d of ds){if(folga(p,d)!==1||its(p.id,d).length||its(p.id,d+1).length)continue;const de=(x,k)=>ds.includes(x)?its(q.id,x).filter(i=>i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&!nao(x,i)).map(i=>[x,i]):[];
+        const ops=[];if(!req(p.id,d+1)?.no?.includes('M'))for(const n of de(d,'N'))ops.push([n]);for(const t of de(d,'T'))for(const m of de(d+1,'M'))ops.push([t,m]);
+        for(const l of ops){for(const[x,i]of l)cut(q,x,i);let c=costOf(q,L,it);if(c<1/0){put(q,L,it);const f=[];for(const[x,i]of l){const w=costOf(p,x,i);c+=w;if(w===1/0)break;put(p,x,i);f.push([x,i])}for(const[x,i]of f)cut(p,x,i);cut(q,L,it)}
+          for(const[x,i]of l)put(q,x,i);if(c<1/0&&(!best||c<best.c))best={c,l,q}}}}
+    // a três: r fica com o turno largado, q com um turno de dia de r, e a pessoa com a noite de q
+    if(!best){let b3=null;const livre=(o,x)=>!req(o.id,x)?.no&&!its(o.id,x).some(i=>!isP(i)),R3=ppl.filter(r=>r!==p&&r.rot!==2&&r.posts[postOf(it)]&&livre(r,L));
+      for(const d of ds)if(folga(p,d)===1&&!its(p.id,d).length&&!its(p.id,d+1).length&&!req(p.id,d+1)?.no?.includes('M'))for(const q of ppl){if(q===p||q.rot===2)continue;
+        for(const n of its(q.id,d).filter(i=>i.au&&isN(i)&&!isP(i)&&!fixo(q,d,i)&&p.posts[postOf(i)]&&!nao(d,i))){cut(q,d,n);const cp=costOf(p,d,n);
+          if(cp<1/0)for(const r of R3)if(r!==q)for(const y of ds)if(y!==L&&livre(q,y))for(const j of its(r.id,y).filter(j=>j.au&&!isP(j)&&!isN(j)&&!fixo(r,y,j)&&q.posts[postOf(j)])){
+            cut(r,y,j);const c=cp+costOf(r,L,it)+costOf(q,y,j);put(r,y,j);if(c<1/0&&(!b3||c<b3.c))b3={c,d,n,q,r,y,j}}
+          put(q,d,n)}}
+      if(b3){const{d,n,q,r,y,j}=b3;cut(q,d,n);cut(r,y,j);put(r,L,it);put(q,y,j);put(p,d,n);emComp=false;return true}}
+    emComp=false;if(!best)return false;for(const[x,i]of best.l){cut(best.q,x,i);put(p,x,i)}put(best.q,L,it);return true};
   const pats=()=>{for(const d of wd)for(const p of ppl)for(const x of p.pat||[]){if(x.d!==wday(T(d))||(x.alt!=null&&Math.floor((d+3)/7)%2!==x.alt))continue;
       if(its(p.id,d).length)continue;const l=[x];if(x.ou)l[Math.random()<x.ou.q?'unshift':'push'](x.ou); // "ou": alternativa que a chefe também usa, com a sua frequência
       for(const y of l){const i=A(y.c,y.a);if((y.a==='CIC'&&miss(d,'CIC',0)<1)||!okParts(d,y.a,i))continue;if(costOf(p,d,i,true,true)<1/0){put(p,d,i);break}}}};
@@ -532,7 +572,7 @@ async function autofill(ms,onp,soft){
     const o=mix(ds).sort((x,y)=>isWE(y)-isWE(x));
     for(const d of o)for(const a of mix(['UCIC','INT']))while(miss(d,a,2)>0&&bundle(low,[[d,A('N1',a)]]));
     for(const d of o)for(const a of mix(['UCIC','INT']))one(d,a,low)};
-  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*22};
+  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*W5};
   // custo do que é "a evitar" neste turno (pares, tarde + noite, fim de semana colado às férias...) e do posto de apoio
   const pairs=(p,d,i)=>probe(p,d,i).reduce((n,[l])=>n+(l===1?PEVI:0),0)+(p.posts[postOf(i)]===2?40:0);
   const evit=()=>{let n=0;for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au)for(const[l]of probe(p,d,i,true))if(l===1)n++;return n};
@@ -547,7 +587,7 @@ async function autofill(ms,onp,soft){
         if(ok){fix(x,postOf(j),deep-1);if(hole([d,x])<n)return}back(s)}}};
     const repair=()=>{for(const deep of[0,1,2])for(const d of ds)for(const g of gapsOf(d))if(g.a!=='HEMO'&&g.a!=='PREV'&&!tl())fix(d,g.a,deep)};
     const no=[];
-    for(const p of ppl)for(const d of ds){const q=req(p.id,d);if(!q?.no)continue;for(const i of its(p.id,d))if(!isP(i)&&[0,1,2].some(k=>q.no.includes('MTN'[k])&&covers(i,k))){if(i.au)cut(p,d,i);else if(soft.has(p.id+'|'+d))no.push([p.id,d,'o turno foi posto à mão ou veio do PDF'])}}
+    for(const p of ppl)for(const d of ds){const q=req(p.id,d);if(!q?.no)continue;for(const i of its(p.id,d))if(!isP(i)&&[0,1,2].some(k=>q.no.includes('MTN'[k])&&covers(i,k))){if(i.au){cut(p,d,i);permuta(p,d,i)}else if(soft.has(p.id+'|'+d))no.push([p.id,d,'o turno foi posto à mão ou veio do PDF'])}}
     repair();
     for(const p of ppl)for(const d of ds){const q=req(p.id,d),l=its(p.id,d);if(!q?.pr||!soft.has(p.id+'|'+d)||l.some(i=>kind(i)===q.pr))continue;if(l.some(i=>!i.au)||cell(p.id,d)?.off){no.push([p.id,d,'já tem um turno ou folga marcados à mão']);continue}
       const s=keep(),n=hole(ds);let done=false;
@@ -557,13 +597,14 @@ async function autofill(ms,onp,soft){
         if(!ok)for(const o of mix(ppl)){if(o===p)continue;for(const i of its(o.id,d).filter(i=>i.au&&kind(i)===q.pr&&!fixo(o,d,i))){cut(o,d,i);if(costOf(p,d,i)<1/0){put(p,d,i);ok=true;break}put(o,d,i)}if(ok)break}
         if(ok)repair();if(ok&&hole(ds)<=n)done=true;else back(s)}
       if(!done)no.push([p.id,d,'não encontrei troca sem quebrar regras'])}
+    compensa(ppl.filter(p=>ds.some(d=>soft.has(p.id+'|'+d))),true);
     for(const p of S.people)for(const d of ds)if(!cell(p.id,d))setCell(p.id,d,{off:'F',ao:1});relabel();return no};
   const nGaps=()=>ds.reduce((x,d)=>x+gapsOf(d).reduce((y,g)=>y+(g.a==='HEMO'||g.a==='PREV'?0:g.n),0),0);
-  const PEVI=260,score=()=>nGaps()*5000+evit()*PEVI+ppl.reduce((v,p)=>v+pc(p),0);
+  const score=()=>nGaps()*5000+evit()*PEVI+ppl.reduce((v,p)=>v+pc(p),0);
   const fixo=(p,d,i)=>isP(i)||i.a==='HEMO'||p.rot===2||(p.pat||[]).some(x=>x.d===wday(T(d))&&(x.c===i.c||x.ou?.c===i.c))||req(p.id,d)?.pr===kind(i);
   if(soft)return adjust();
   while(!runs||performance.now()-t0<ms*.5){S.sc[S.cur].cells=JSON.parse(base);offsets();init();
-    fillHD();pats();rot(ppl.filter(p=>p.rot===2));wishes();fill(false);fill(true);
+    fillHD();pats();rot(ppl.filter(p=>p.rot===2));compensa(ppl);wishes();fill(false);fill(true);
     const s=score();if(!best||s<best.s)best={s,c:JSON.stringify(cells()),o:{...OFFS}};runs++;onp(Math.min(.5,(performance.now()-t0)/ms));await wait()}
   // melhorar: passar turnos de quem tem horas a mais para quem tem a menos, sem estragar roulement, padrões e pedidos
   S.sc[S.cur].cells=JSON.parse(best.c);OFFS=best.o;init();
@@ -692,7 +733,7 @@ function vHor(){
   if(!S.people.length)return vaz();
   return `${S.demo?`<div class="demo row sp"><p>Está a ver um exemplo com nomes inventados. Para a equipa real, carregue os ficheiros em Definições.</p><button class="pri" data-t="def">Abrir Definições</button></div>`:''}
   ${onAsk()}${carnAsk()}${duplAsk()}<div class="row" id="tools"><button class="pri" id="auto">Preencher automaticamente</button><button id="un" ${undo.length?'':'disabled'}>Anular</button><button id="re" ${redo.length?'':'disabled'}>Refazer</button>
-   <button id="exp">Descarregar</button>${S.sc.length>1?`<select id="sc" aria-label="Cenário">${S.sc.map((s,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}</div>
+   ${hasAu()||S.people.some(p=>days().some(d=>req(p.id,d)))?'<button id="clm">Limpar</button>':''}<button id="exp">Descarregar</button>${S.sc.length>1?`<select id="sc" aria-label="Cenário">${S.sc.map((s,i)=>`<option value="${i}" ${i===S.cur?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:''}</div>
   <div class="kpi"><button data-go="gaps"><b class="${ng?'bad':''}">${ng}</b>turnos por cobrir</button><button data-go="avi"><b class="${n3?'bad':''}">${n3}</b>não permitidos</button><button data-go="avi"><b class="${n2?'warn':''}">${n2}</b>excecionais ou com autorização</button></div>
   ${grelha(lv)}
   <div class="leg">${[...POSTS,'REABENS'].map(a=>`<span><span class="c k-${a}">${CODES[a][0]}</span> ${AREA[a]}</span>`).join('')}<span><i class="q v">2</i> certo</span><span><i class="q r">1</i> a menos</span><span><i class="q o">3</i> a mais</span><span><i class="q a">3</i> ajuda entre UCIC e Internamento</span><span><span class="c au">M2</span> preenchido pela app</span><span><i class="rq" style="position:static;display:inline-block"></i> tem um pedido</span>${ds.some(d=>S.hdx?.[d]&&dupl(S.hdx[d],d))?'<span class="dx"><span class="c">MT9</span> em duplicado, falta um colega</span>':''}</div>
@@ -706,7 +747,7 @@ const web=()=>typeof gate==='function';
 function vGua(){return`${web()?vAcc():`<section><h2>Guardar</h2>${on?'<p><b>O horário está guardado online.</b> Abre igual em qualquer aparelho com a sua conta Claude.</p>':DB&&remote&&!S.demo?'<p><b>Por agora, o trabalho está só neste aparelho.</b> Se o guardar online, vão os nomes, turnos, ausências e regras da equipa, e só o dono da app e quem for Editor os vê.</p><div class="row"><button class="pri" id="gon">Guardar online</button></div>':`<p>${saveOk?'O trabalho fica guardado neste aparelho e neste navegador.':'<b class="bad">Este navegador não deixa guardar.</b> Copie a cópia de segurança antes de sair.'}</p>`}</section>`}
  ${dono()?`<section><h2>Cópia de segurança</h2><p>Contém os dados da equipa: partilhe-a só com quem os deve ver.</p><div class="row">${canDl()?'<button id="bk">Descarregar cópia</button>':''}<button id="cpb">Copiar como texto</button><label class="file"><input type="file" id="rst" accept=".json,application/json">Abrir uma cópia</label></div>
  <details><summary>Colar uma cópia em texto</summary><textarea id="rtx" rows="3" aria-label="Texto da cópia de segurança"></textarea><div class="row"><button id="rgo">Abrir texto colado</button></div></details></section>`:''}
- <section><h2>Recomeçar</h2><div class="row"><button id="clm">Limpar a proposta da app</button><button id="clt">Apagar também os postos à mão</button>${web()?'':'<button id="wipe">Apagar tudo neste aparelho</button>'}</div></section>`}
+ <section><h2>Recomeçar</h2><div class="row"><button id="clt">Apagar também os postos à mão</button>${web()?'':'<button id="wipe">Apagar tudo neste aparelho</button>'}</div></section>`}
 const expDlg=()=>open(()=>head('Descarregar',$('#mlabel').textContent)+`<div class="row">${canDl()?'<button class="pri" id="pd">PDF</button><button id="xl">Excel com cores</button>':''}<button id="cpt">Copiar tabela</button>${inClaude()?'':'<button id="prt">Imprimir</button>'}</div>`);
 
 /* ---------- janelas ---------- */
@@ -770,7 +811,7 @@ async function importHD(f,base){try{toast('A ler a escala da Hemodinâmica…');
   }catch(e){console.error(e);toast('Não consegui ler esta escala: '+e.message)}}
 const isHD=i=>i.a==='HEMO'||isP(i);
 // limpar o mês: sai o que a app pôs; com tudo=1 saem também os turnos postos à mão. Hemodinâmica, ausências e pedidos ficam sempre
-function limpaMes(tudo){let n=0;change(()=>{for(const p of S.people)for(const d of days()){const c=cell(p.id,d);if(!c)continue;const fica=(c.i||[]).filter(i=>tudo?isHD(i)&&!i.au:!i.au),off=c.off&&!c.ao&&(!tudo||c.off in ABS);if(fica.length===(c.i||[]).length&&!!off===!!c.off)continue;n++;
+function limpaMes(tudo,pd=[]){let n=pd.length;change(()=>{for(const[id,d]of pd)setReq(id,d,null);for(const p of S.people)for(const d of days()){const c=cell(p.id,d);if(!c)continue;const fica=(c.i||[]).filter(i=>tudo?isHD(i)&&!i.au:!i.au),off=c.off&&!c.ao&&(!tudo||c.off in ABS);if(fica.length===(c.i||[]).length&&!!off===!!c.off)continue;n++;
   const x={...c};delete x.ao;if(!off)delete x.off;if(fica.length)x.i=fica;else delete x.i;setCell(p.id,d,x.off||x.i||x.fi?x:null)}});return n}
 function setHD(id,d,l){const rest=its(id,d).filter(o=>!o.au&&!isHD(o)),c=cell(id,d);if(c?.off&&!c.ao&&!l.length)return;setCell(id,d,{...(c?.fi?{fi:1}:{}),i:[...rest,...l].sort((a,b)=>a.s-b.s)})}
 // roda da Hemodinâmica: 4 equipas à vez, um lugar por dia útil e sexta a domingo juntos. Na equipa incompleta, o 2.º lugar roda por "vez" (null = duplicado)
@@ -882,12 +923,17 @@ const putBack=u=>{[S.sc,S.cur,S.needDay,S.req,S.hol,S.hdx,S.hdb]=JSON.parse(u)};
 async function tryOne(){putBack(PR.u);const no=await autofill(2500,()=>{},PR.tc),ch=[...shifts()].filter(([k,v])=>PR.a.get(k)!==v).map(([k,v])=>{const[id,d]=k.split('|');return{id,d:+d,a:PR.a.get(k),b:v}}).sort((x,y)=>x.d-y.d);
   return{no,ch,g:days().flatMap(gapsOf).filter(g=>g.a!=='HEMO'&&g.a!=='PREV'),c:JSON.stringify(cells()),k:ch.map(x=>x.id+x.d+x.b).sort().join()}}
 function showProp(k){PR.k=k;const x=PR.l[k];S.sc[S.cur].cells=JSON.parse(x.c);save();render();
-  open(()=>{const n=x.ch.length;return head(n?`${PR.l.length>1?`Proposta ${k+1}: `:''}${n} ${n>1?'turnos ajustados':'turno ajustado'}`:'Não mudei turnos','O resto do mês ficou igual.')+(n?`<ul class="li">${x.ch.map(c=>`<li><span><b>${esc(short(person(c.id)))}</b>, ${dl(c.d)}<br><span class="mut">${c.a||'folga'} → ${c.b||'folga'}</span></span></li>`).join('')}</ul>`:'')+
+  open(()=>{const n=x.ch.length;return head(n?`${PR.l.length>1?`Proposta ${k+1}: `:''}${n} ${n>1?'turnos ajustados':'turno ajustado'}`:'Não mudei turnos','O resto do mês ficou igual.')+(n?`<ul class="li">${x.ch.map(c=>`<li><span><b>${esc(short(person(c.id)))}</b>, ${dl(c.d)}<br><span class="mut">${c.a||'folga'} → ${c.b||'folga'}</span></span>${c.b&&!c.a?`<button data-np="${esc(c.id)}|${c.d}">Não pode</button>`:''}</li>`).join('')}</ul>`:'')+
     x.no.map(([id,d,m])=>`<p class="warn">Pedido de ${esc(short(person(id)))}, ${dl(d)}: não foi cumprido, ${m}.</p>`).join('')+(x.g.length?`<p class="bad">Ficam por cobrir: ${x.g.map(x=>`${AREA[x.a]}, ${PARTN[x.k]} de ${dl(x.d)}`).join('; ')}.</p>`:'')+(n?`<div class="row"><button class="pri" id="cl2">Aceitar</button>${k?'<button id="pprev">Proposta anterior</button>':''}<button id="pnext" ${PR.fim&&k===PR.l.length-1?'disabled':''}>${PR.fim&&k===PR.l.length-1?'Não há mais propostas':k<PR.l.length-1?'Proposta seguinte':'Outra proposta'}</button><button id="sundo">Deixar como estava</button></div>`:'')})}
 async function otherProp(){if(!PR)return;if(PR.k<PR.l.length-1)return showProp(PR.k+1);busy=true;const b=$('#pnext');if(b){b.disabled=true;b.textContent='À procura…'}await wait();
   const f=PR.l[0],seen=new Set(PR.l.map(x=>x.k));let r=null;AVOID=new Set();for(const x of PR.l)for(const c of x.ch)if(c.b&&!PR.tc.has(c.id+'|'+c.d))AVOID.add(c.id+'|'+c.d);
   try{for(let n=0,t=performance.now();n<12&&!r&&performance.now()-t<4000;n++){const x=await tryOne();if(!seen.has(x.k)&&x.g.length<=f.g.length&&x.no.length<=f.no.length)r=x}}catch(e){console.error(e)}
   AVOID=new Set();busy=false;if(r)PR.l.push(r);else{PR.fim=1;toast('Não há outra troca sem quebrar regras ou deixar turnos por cobrir.')}showProp(PR.l.length-1)}
+// "Não pode": fica como pedido dessa pessoa nesse dia, e a app procura outra solução a partir do horário inicial
+async function naoPode(id,d){if(!PR||busy)return;const o=JSON.parse(PR.u),q=(o[3][id]??={})[d]||{},t=its(id,d).filter(i=>!isP(i)),k=[...'MTN'].filter((x,n)=>q.no?.includes(x)||t.some(i=>covers(i,n))).join('');
+  o[3][id][d]={...q,no:k};const topo0=undo.at(-1)===PR.u;PR.u=JSON.stringify(o);if(topo0)undo[undo.length-1]=PR.u;PR.l=[];PR.fim=0;busy=true;document.querySelectorAll('[data-np],#pnext,#cl2,#pprev').forEach(b=>b.disabled=true);toast('À procura de outra solução…');await wait();
+  let x=null;try{for(let n=0;n<2;n++){const y=await tryOne(),v=z=>z.g.length*100+z.no.length*10+(z.ch.some(c=>c.b&&!c.a&&PR.tc.has(c.id+'|'+c.d))?1:0);if(!x||v(y)<v(x))x=y}}catch(e){console.error(e);busy=false;return toast('Não consegui: '+e.message)}
+  busy=false;PR.l.push(x);showProp(0)}
 async function softRun(){dirty=false;const tc=touched;touched=new Set();if(busy||!hasAu())return;busy=true;const u=snap();PR={u,tc,a:shifts(),l:[],k:0};toast('A ajustar o horário…');await wait();
   let x;try{x=await tryOne()}catch(e){console.error(e);putBack(u);busy=false;render();toast('Não consegui ajustar: '+e.message);return}
   busy=false;if(x.ch.length){undo.push(u);redo=[]}if(!x.ch.length&&!x.no.length&&!x.g.length){save();render();toast('Guardado. O horário já o respeita, não foi preciso mudar nada.');return}
@@ -926,6 +972,7 @@ document.addEventListener('click',async e=>{
   else if(v.p)simples()?pickDay(v.p):edPerson(v.p);
   else if(v.who){const[d,a,k]=v.who.split('|');edWho(+d,a,+k)}
   else if(v.pick){const[n,d]=v.pick.split('|'),x=ed.c[n];change(()=>addIt(x.p.id,+d,x.it));toast(`${short(x.p)} fica com ${x.it.c} em ${dl(+d)}.`);edDay(+d)}
+  else if(v.np){const[id,d]=v.np.split('|');naoPode(id,+d)}
   else if(v.okd){const[d,a,k]=v.okd.split('|');change(()=>{const n=[...need(+d,a)];n[k]=have(+d,a,+k);(S.needDay[d]??={})[a]=n});again();toast('Fica assim neste dia. Pode anular.')}
   else if(v.nd){const[d,a,k,s]=v.nd.split('|');ed.nec=+d;change(()=>{const n=[...need(+d,a)];n[k]=Math.max(0,n[k]+ +s);(S.needDay[d]??={})[a]=n});again()}
   else if(v.rm){const it=its(ed.id,ed.d)[v.rm];change(()=>rmIt(ed.id,ed.d,it));again()}
@@ -952,7 +999,8 @@ document.addEventListener('click',async e=>{
   else if(i==='rgo')rst($('#rtx').value);
   else if(i==='exp')expDlg();
   else if(i==='prt'){dlg.close();tab='hor';render();setTimeout(()=>print(),50)}
-  else if(i==='clm')ask('Limpar a proposta da app?','Retira só os turnos e folgas que a app pôs neste mês. Ficam os turnos da Hemodinâmica, os postos à mão, as férias e ausências e os pedidos. Pode anular.','Limpar',()=>{const n=limpaMes();toast(n?'Proposta retirada. O que foi posto à mão ficou.':'Não havia nada posto pela app.')});
+  else if(i==='clm'){const pd=S.people.flatMap(p=>days().filter(d=>req(p.id,d)).map(d=>[p.id,d])),vai=t=>{dlg.close();const n=limpaMes(0,t?pd:[]);toast(n?'Mês limpo. Pode anular.':'Não havia nada posto pela app.')};
+    open(()=>head('Limpar este mês?')+`<p>Sai tudo o que a app pôs. Ficam a Hemodinâmica, os turnos postos à mão e as férias. Pode anular.</p><div class="row"><button class="pri" id="lm0">Limpar e manter pedidos${pd.length?` (${pd.length})`:''}</button>${pd.length?'<button id="lm1">Limpar também os pedidos</button>':''}</div>`);$('#lm0').onclick=()=>vai(0);if(pd.length)$('#lm1').onclick=()=>vai(1)}
   else if(i==='clt')ask('Apagar também os turnos postos à mão?','Retira todos os turnos e folgas do mês, incluindo os postos à mão e os do PDF. Ficam a Hemodinâmica, as férias e ausências e os pedidos. Pode anular.','Apagar',()=>limpaMes(1));
   else if(i==='wipe')ask('Apagar tudo?','Apaga a equipa e todos os horários guardados neste aparelho. Não se pode anular.','Apagar tudo',async()=>{undo=[];redo=[];await demo();save();tab='hor';render()});
 });
