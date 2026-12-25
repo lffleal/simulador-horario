@@ -73,7 +73,7 @@ table.r{border-collapse:collapse;width:100%;max-width:760px}.r th,.r td{border-b
 <main id="main"></main>
 <dialog id="dlg"><div class="sh" id="sh"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script>window.__V="2f25d161"</script><script src="config.js"></script><script src="nuvem.js"></script>
+<script>window.__V="fe4de751"</script><script src="config.js"></script><script src="nuvem.js"></script>
 <script type="module">
 const PDFJS_BASES = window.__PDFJS_BASE ? [window.__PDFJS_BASE] : ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/','https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/','https://unpkg.com/pdfjs-dist@4.10.38/build/'];
 const TIMES = {M31:[480,660],MT65:[660,1040],M1:[480,900],M12:[420,900],M19:[480,780],M2:[480,870],M4:[480,840],M9:[480,960],MT1:[480,1230],MT115:[420,1200],MT13:[480,1140],MT20:[480,1020],
@@ -483,11 +483,11 @@ async function autofill(ms,onp,soft){
   const base=JSON.stringify(cells());let best=null;const t0=performance.now();let runs=0;
   const seq=seqOf(),st={};
   const com=ppl.filter(p=>S.sal?.[p.id]&&!p.r?.fs),med=com.reduce((x,p)=>x+prevSal(p),0)/(com.length||1);
-  const init=()=>{for(const p of ppl){const s=stats(p);st[p.id]={x:S.sal?.[p.id]?Math.max(-600,Math.min(600,(s.pr-med)*.3)):0,h:s.h,t:s.t,n:s.n,w:s.w,pv:s.pv,sp:{},mm:0};for(const d of ds)for(const i of its(p.id,d))if(SPEC.has(i.a))st[p.id].sp[i.a]=(st[p.id].sp[i.a]||0)+1}};
+  const init=()=>{for(const p of ppl){const s=stats(p);st[p.id]={x:S.sal?.[p.id]?Math.max(-900,Math.min(900,(s.pr-med)*XF)):0,h:s.h,t:s.t,n:s.n,w:s.w,pv:s.pv,sp:{},mm:0};for(const d of ds)for(const i of its(p.id,d))if(SPEC.has(i.a))st[p.id].sp[i.a]=(st[p.id].sp[i.a]||0)+1}};
   const mm=(p,d,i)=>{const f=phase(p,d);return f&&!isP(i)&&!fits(f,i)?compOk(p,d,i)?.4:1:0};
   const acc=(p,d,i,g)=>{const s=st[p.id];s.h+=g*mins(i);if(isN(i))s.n+=g;if(!isP(i)&&isWE(d))s.w+=g;if(isP(i))s.pv+=g*(i.e-i.s);if(SPEC.has(i.a))s.sp[i.a]=(s.sp[i.a]||0)+g;s.mm+=g*mm(p,d,i)};
   const put=(p,d,i)=>{addIt(p.id,d,i);acc(p,d,i,1)},cut=(p,d,i)=>{rmIt(p.id,d,i);acc(p,d,i,-1)};
-  const[W1,W2,W3,W4,W5,PEVI]=globalThis.__W||[90,20,250,60,300,600]; // peso do roulement base
+  const[W1,W2,W3,W4,W5,PEVI,WH,XF]=globalThis.__W||[90,20,250,60,300,600,3,.5]; // peso do roulement base, do que é a evitar, das horas do mês e do saldo que cada um traz
   let emComp=false;const postOf=i=>i.a==='REABENS'?'REAB':i.a;
   const costOf=(p,d,i,low,pat)=>{const post=p.posts[postOf(i)];if(!post||(post===4&&!low&&!pat&&st[p.id].h>st[p.id].t*.75))return 1/0;
     if(fic(i))return 1/0; // M1 de estatuto (trabalhador-estudante): só a chefe o põe
@@ -529,12 +529,15 @@ async function autofill(ms,onp,soft){
   const compFalta=p=>ds.reduce((n,d)=>{const c=cell(p.id,d),f=phase(p,d);if(p.rot===2&&folga(p,d)===1&&its(p.id,d).some(i=>compOk(p,d,i)))n--;return n+((f==='MT'||f==='N')&&!c?.i?.length&&!c?.fi&&(req(p.id,d)?.no||(c?.off&&!c.ao&&!(c.off in ABS)))?1:0)},0);
   // quem tem roulement combinado e perdeu turnos (folga pedida, por exemplo) repõe as horas nas folgas: N + descanso, ou T e no dia seguinte M
   // tira=true: o mês já está cheio, por isso o turno passa de um colega, de preferência com mais horas
-  const compensa=(who,tira)=>{emComp=true;for(const p of who){if(!p.rot||phase(p,d0)==null)continue;const so=p.rot===2,s=st[p.id],falta=()=>s.t-s.h,quer=(d,i)=>{const n=req(p.id,d)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
-    for(let g=0,m=so?12:compFalta(p);g<m&&compFalta(p)>0&&falta()>390;g++){let best=null;
+  // num ajuste, quem pediu recupera o que perdeu e mais nada: pedir folga não pode dar vantagem nem prejuízo
+  let H0=null;const perdeuH=p=>{const s=st[p.id],f=s.t-s.h;return p.rot===2||!H0?f:Math.min(f,H0[p.id]-s.h)},minimo=p=>p.rot===2?390:300,cabe=(p,m,it)=>p.rot===2||m<=mins(it)+120;
+  const pior=q=>ppl.reduce((m,o)=>o===q||!o.rot||o.r?.fs?m:Math.max(m,st[o.id].t-st[o.id].h),0);
+  const compensa=(who,tira)=>{emComp=true;for(const p of who){if(!p.rot||phase(p,d0)==null)continue;const so=p.rot===2,s=st[p.id],falta=()=>perdeuH(p),quer=(d,i)=>{const n=req(p.id,d)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
+    for(let g=0,m=so?12:compFalta(p);g<m&&compFalta(p)>0&&falta()>minimo(p);g++){let best=null;
       for(const d of mix(ds)){if(cell(p.id,d)||(so?folga(p,d)!==1||folga(p,d+1)!==2||!ds.includes(d+1)||cell(p.id,d+1):!folga(p,d)))continue;
         // cada hipótese é [dia, turno, colega que o cede]
         const quem=(x,k)=>{const o=[];for(const a of['MEDCIR','PACES',p.home])if(p.posts[a])for(const i of(k==='N'?(a===p.home&&miss(x,a,2)>0?[A('N1',a)]:[]):opts(x,a)))if(kind(i)===k)o.push([x,i,null]);
-          if(tira&&!o.length)for(const q of ppl)if(q!==p&&q.rot!==2)for(const i of its(q.id,x))if(i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&(so&&k==='N'||st[q.id].t-st[q.id].h+mins(i)<Math.max(780,falta())))o.push([x,i,q]);
+          if(tira&&!o.length)for(const q of ppl)if(q!==p&&q.rot!==2)for(const i of its(q.id,x))if(i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&st[q.id].t-st[q.id].h+mins(i)<=Math.max(780,falta(),pior(q)))o.push([x,i,q]);
           return o.filter(([x,i])=>!quer(x,i))};
         const L=[];if(!req(p.id,d+1)?.no?.includes('M'))for(const n of quem(d,'N'))L.push([n]);
         if(!so)for(const k of['MT','T','M'])for(const n of quem(d,k))L.push([n]);else{const M=quem(d+1,'M');for(const t of quem(d,'T'))for(const m of M)L.push([t,m])}
@@ -551,18 +554,19 @@ async function autofill(ms,onp,soft){
     for(const d of ds)if(folga(p,d)===1){const t=parte(d,'T');if(!t)continue;const m=parte(d+1,'M');if(m&&(!best||t.c+m.c<best[0].c+best[1].c))best=[t,m]}
     if(best)for(const{x,q,i,m,r}of best){cut(q,x,i);if(r)put(q,x,r);put(p,x,m)}emComp=false;return !!best};
   // troca direta: o colega fica com o turno que a pessoa larga (dia L) e dá-lhe em troca a noite da 1.ª folga (quem não tem roulement obrigatório pode receber outro turno)
-  const permuta=(p,L,it)=>{const so=p.rot===2;if(!p.rot||phase(p,d0)==null||!compFalta(p)||(!so&&st[p.id].t-st[p.id].h<=390))return false;const vaga=d=>so?folga(p,d)===1&&!its(p.id,d).length&&!its(p.id,d+1).length:folga(p,d)>0&&!its(p.id,d).length,amanha=d=>!req(p.id,d+1)?.no?.includes('M');emComp=true;let best=null;const nao=(x,i)=>{const n=req(p.id,x)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
+  const permuta=(p,L,it)=>{const so=p.rot===2;if(!p.rot||phase(p,d0)==null||!compFalta(p)||(!so&&perdeuH(p)<=300))return false;const vaga=d=>so?folga(p,d)===1&&!its(p.id,d).length&&!its(p.id,d+1).length:folga(p,d)>0&&!its(p.id,d).length,amanha=d=>!req(p.id,d+1)?.no?.includes('M');emComp=true;let best=null;const nao=(x,i)=>{const n=req(p.id,x)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
     for(const q of mix(ppl)){if(q===p||q.rot===2||!q.posts[postOf(it)]||req(q.id,L)?.no||its(q.id,L).some(i=>!isP(i)))continue;
       for(const d of ds){if(!vaga(d))continue;const de=(x,k)=>ds.includes(x)?its(q.id,x).filter(i=>i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&!nao(x,i)).map(i=>[x,i]):[];
         const ops=[];if(amanha(d))for(const n of de(d,'N'))ops.push([n]);if(!so)for(const k of['MT','T','M'])for(const n of de(d,k))ops.push([n]);
-        for(const l of ops){for(const[x,i]of l)cut(q,x,i);let c=costOf(q,L,it);if(c<1/0){put(q,L,it);const f=[];for(const[x,i]of l){const w=costOf(p,x,i);c+=w;if(w===1/0)break;put(p,x,i);f.push([x,i])}for(const[x,i]of f)cut(p,x,i);cut(q,L,it)}
+        for(let z=ops.length;z--;)if(!cabe(p,ops[z].reduce((v,[,i])=>v+mins(i),0),it))ops.splice(z,1);
+        for(const l of ops){const j0=pc(p)+pc(q);for(const[x,i]of l)cut(q,x,i);let c=costOf(q,L,it);if(c<1/0){put(q,L,it);const f=[];for(const[x,i]of l){const w=costOf(p,x,i);c+=w;if(w===1/0)break;put(p,x,i);f.push([x,i])}c+=pc(p)+pc(q)-j0;for(const[x,i]of f)cut(p,x,i);cut(q,L,it)}
           for(const[x,i]of l)put(q,x,i);if(c<1/0&&(!best||c<best.c))best={c,l,q}}}}
     // a três: r fica com o turno largado, q com um turno de dia de r, e a pessoa com a noite de q
     if(!best){let b3=null;const livre=(o,x)=>!req(o.id,x)?.no&&!its(o.id,x).some(i=>!isP(i)),R3=ppl.filter(r=>r!==p&&r.rot!==2&&r.posts[postOf(it)]&&livre(r,L));
       for(const d of ds)if(vaga(d))for(const q of ppl){if(q===p||q.rot===2)continue;
-        for(const n of its(q.id,d).filter(i=>i.au&&(isN(i)?amanha(d):!so)&&!isP(i)&&!fixo(q,d,i)&&p.posts[postOf(i)]&&!nao(d,i))){cut(q,d,n);const cp=costOf(p,d,n);
+        for(const n of its(q.id,d).filter(i=>i.au&&(isN(i)?amanha(d):!so)&&cabe(p,mins(i),it)&&!isP(i)&&!fixo(q,d,i)&&p.posts[postOf(i)]&&!nao(d,i))){const j0q=pc(q),jr=new Map(R3.map(r=>[r.id,pc(r)]));cut(q,d,n);const cp=costOf(p,d,n);
           if(cp<1/0)for(const r of R3)if(r!==q)for(const y of ds)if(y!==L&&livre(q,y))for(const j of its(r.id,y).filter(j=>j.au&&!isP(j)&&!isN(j)&&!fixo(r,y,j)&&q.posts[postOf(j)])){
-            cut(r,y,j);const c=cp+costOf(r,L,it)+costOf(q,y,j);put(r,y,j);if(c<1/0&&(!b3||c<b3.c))b3={c,d,n,q,r,y,j}}
+            cut(r,y,j);let c=cp+costOf(r,L,it)+costOf(q,y,j);if(c<1/0){put(r,L,it);put(q,y,j);c+=pc(q)+pc(r)-j0q-jr.get(r.id);cut(q,y,j);cut(r,L,it)}put(r,y,j);if(c<1/0&&(!b3||c<b3.c))b3={c,d,n,q,r,y,j}}
           put(q,d,n)}}
       if(b3){const{d,n,q,r,y,j}=b3;cut(q,d,n);cut(r,y,j);put(r,L,it);put(q,y,j);put(p,d,n);emComp=false;return true}}
     emComp=false;if(!best)return false;for(const[x,i]of best.l){cut(best.q,x,i);put(p,x,i)}put(best.q,L,it);return true};
@@ -579,13 +583,13 @@ async function autofill(ms,onp,soft){
     const o=mix(ds).sort((x,y)=>isWE(y)-isWE(x));
     for(const d of o)for(const a of mix(['UCIC','INT']))while(miss(d,a,2)>0&&bundle(low,[[d,A('N1',a)]]));
     for(const d of o)for(const a of mix(['UCIC','INT']))one(d,a,low)};
-  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*W5};
+  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return WH*((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*W5};
   // custo do que é "a evitar" neste turno (pares, tarde + noite, fim de semana colado às férias...) e do posto de apoio
   const pairs=(p,d,i)=>probe(p,d,i).reduce((n,[l])=>n+(l===1?PEVI:0),0)+(p.posts[postOf(i)]===2?40:0);
   const evit=()=>{let n=0;for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au)for(const[l]of probe(p,d,i,true))if(l===1)n++;return n};
   // ajuste: mexe só no que um pedido ou uma ausência obriga, e tapa os buracos com o menor número de trocas
   const adjust=()=>{
-    OFFS=S.of?.[S.y*12+S.m]||OFFS;if(!Object.keys(OFFS).length)offsets();init();
+    OFFS=S.of?.[S.y*12+S.m]||OFFS;if(!Object.keys(OFFS).length)offsets();init();H0=Object.fromEntries(ppl.map(p=>[p.id,st[p.id].h]));
     const tl=()=>performance.now()-t0>ms,hole=l=>[...new Set(l)].reduce((x,d)=>x+(ds.includes(d)?gapsOf(d).reduce((y,g)=>y+(g.a==='HEMO'||g.a==='PREV'?0:g.n),0):0),0);
     const keep=()=>[JSON.stringify(cells()),JSON.stringify(st)],back=s=>{S.sc[S.cur].cells=JSON.parse(s[0]);Object.assign(st,JSON.parse(s[1]))};
     const fix=(d,a,deep)=>{one(d,a,false);one(d,a,true);if(!deep||tl()||!opts(d,a).length)return;
