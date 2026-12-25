@@ -245,8 +245,14 @@ async function autofill(ms,onp,soft){
           if(ok&&(!best||c<best.c))best={c,l}}}
       if(!best)break;for(const[x,i,q]of best.l){if(q)cut(q,x,i);put(p,x,i)}}}
     emComp=false};
+  // T na 1.ª folga e M na 2.ª: cada parte vem de quem tem só esse turno, ou de quem faz MT e fica com a outra metade
+  const tardeManha=p=>{let best=null;emComp=true;const parte=(x,k)=>{if(!ds.includes(x)||its(p.id,x).length||req(p.id,x)?.no?.includes(k))return null;let b=null;
+      for(const q of ppl){if(q===p||q.rot===2)continue;for(const i of its(q.id,x)){if(!i.au||isP(i)||fixo(q,x,i)||!p.posts[postOf(i)])continue;const kd=kind(i),meio=i.c==='MT1'&&i.a===p.home;if(kd!==k&&!meio)continue;
+        const m=kd===k?i:A(k==='T'?'T1':'M2',i.a),r=kd===k?null:A(k==='T'?'M2':'T1',i.a);cut(q,x,i);if(r)put(q,x,r);const c=costOf(p,x,m)+(st[q.id].t-st[q.id].h)/6;if(r)cut(q,x,r);put(q,x,i);if(c<1/0&&(!b||c<b.c))b={c,x,q,i,m,r}}}return b};
+    for(const d of ds)if(folga(p,d)===1){const t=parte(d,'T');if(!t)continue;const m=parte(d+1,'M');if(m&&(!best||t.c+m.c<best[0].c+best[1].c))best=[t,m]}
+    if(best)for(const{x,q,i,m,r}of best){cut(q,x,i);if(r)put(q,x,r);put(p,x,m)}emComp=false;return !!best};
   // troca direta: o colega fica com o turno que a pessoa larga (dia L) e dá-lhe em troca a noite da 1.ª folga, ou a tarde e a manhã seguintes
-  const permuta=(p,L,it)=>{const so=p.rot===2;if(!p.rot||phase(p,d0)==null||!compFalta(p)||(!so&&st[p.id].t-st[p.id].h<=390))return false;const vaga=d=>so?folga(p,d)===1&&!its(p.id,d).length&&!its(p.id,d+1).length:folga(p,d)>0&&!its(p.id,d).length,amanha=d=>!req(p.id,d+1)?.no?.includes('M');emComp=true;let best=null;const nao=(x,i)=>{const n=req(p.id,x)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
+  const permuta=(p,L,it)=>{const so=p.rot===2;if(!p.rot||phase(p,d0)==null||!compFalta(p)||(!so&&st[p.id].t-st[p.id].h<=390))return false;const vaga=d=>so?folga(p,d)===1&&!its(p.id,d).length&&!its(p.id,d+1).length:folga(p,d)>0&&!its(p.id,d).length,amanha=d=>!req(p.id,d+1)?.no?.includes('M');if(so&&AVOID.size&&Math.random()<.5&&tardeManha(p))return true;emComp=true;let best=null;const nao=(x,i)=>{const n=req(p.id,x)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
     for(const q of mix(ppl)){if(q===p||q.rot===2||!q.posts[postOf(it)]||req(q.id,L)?.no||its(q.id,L).some(i=>!isP(i)))continue;
       for(const d of ds){if(!vaga(d))continue;const de=(x,k)=>ds.includes(x)?its(q.id,x).filter(i=>i.au&&!fixo(q,x,i)&&kind(i)===k&&p.posts[postOf(i)]&&!nao(x,i)).map(i=>[x,i]):[];
         const ops=[];if(amanha(d))for(const n of de(d,'N'))ops.push([n]);if(so){for(const t of de(d,'T'))for(const m of de(d+1,'M'))ops.push([t,m])}else for(const k of['MT','T','M'])for(const n of de(d,k))ops.push([n]);
@@ -260,7 +266,7 @@ async function autofill(ms,onp,soft){
             cut(r,y,j);const c=cp+costOf(r,L,it)+costOf(q,y,j);put(r,y,j);if(c<1/0&&(!b3||c<b3.c))b3={c,d,n,q,r,y,j}}
           put(q,d,n)}}
       if(b3){const{d,n,q,r,y,j}=b3;cut(q,d,n);cut(r,y,j);put(r,L,it);put(q,y,j);put(p,d,n);emComp=false;return true}}
-    emComp=false;if(!best)return false;for(const[x,i]of best.l){cut(best.q,x,i);put(p,x,i)}put(best.q,L,it);return true};
+    emComp=false;if(!best)return so&&tardeManha(p);for(const[x,i]of best.l){cut(best.q,x,i);put(p,x,i)}put(best.q,L,it);return true};
   const pats=()=>{for(const d of wd)for(const p of ppl)for(const x of p.pat||[]){if(x.d!==wday(T(d))||(x.alt!=null&&Math.floor((d+3)/7)%2!==x.alt))continue;
       if(its(p.id,d).length)continue;const l=[x];if(x.ou)l[Math.random()<x.ou.q?'unshift':'push'](x.ou); // "ou": alternativa que a chefe também usa, com a sua frequência
       for(const y of l){const i=A(y.c,y.a);if((y.a==='CIC'&&miss(d,'CIC',0)<1)||!okParts(d,y.a,i))continue;if(costOf(p,d,i,true,true)<1/0){put(p,d,i);break}}}};
