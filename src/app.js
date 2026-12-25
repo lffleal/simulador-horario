@@ -231,7 +231,8 @@ async function autofill(ms,onp,soft){
   // quem tem roulement combinado e perdeu turnos (folga pedida, por exemplo) repõe as horas nas folgas: N + descanso, ou T e no dia seguinte M
   // tira=true: o mês já está cheio, por isso o turno passa de um colega, de preferência com mais horas
   // num ajuste, quem pediu recupera o que perdeu e mais nada: pedir folga não pode dar vantagem nem prejuízo
-  let H0=null;const perdeuH=p=>{const s=st[p.id],f=s.t-s.h;return p.rot===2||!H0?f:Math.min(f,H0[p.id]-s.h)},minimo=p=>p.rot===2?390:300,cabe=(p,m,it)=>p.rot===2||m<=mins(it)+120;
+  let H0=null;const def=p=>st[p.id].t-st[p.id].h-st[p.id].x,
+    perdeuH=p=>{if(H0)return Math.min(st[p.id].t-st[p.id].h,H0[p.id]-st[p.id].h);const l=ppl.filter(o=>o!==p&&o.rot&&!o.r?.fs&&st[o.id].t>0);return def(p)-l.reduce((n,o)=>n+def(o),0)/(l.length||1)},minimo=p=>p.rot===2?390:300,cabe=(p,m,it)=>p.rot===2||m<=mins(it)+120;
   const pior=q=>ppl.reduce((m,o)=>o===q||!o.rot||o.r?.fs?m:Math.max(m,st[o.id].t-st[o.id].h),0);
   const compensa=(who,tira)=>{emComp=true;for(const p of who){if(!p.rot||phase(p,d0)==null)continue;const so=p.rot===2,s=st[p.id],falta=()=>perdeuH(p),quer=(d,i)=>{const n=req(p.id,d)?.no;return n&&[0,1,2].some(k=>n.includes('MTN'[k])&&covers(i,k))};
     for(let g=0,m=so?12:compFalta(p);g<m&&compFalta(p)>0&&falta()>minimo(p);g++){let best=null;
@@ -284,7 +285,7 @@ async function autofill(ms,onp,soft){
     const o=mix(ds).sort((x,y)=>isWE(y)-isWE(x));
     for(const d of o)for(const a of mix(['UCIC','INT']))while(miss(d,a,2)>0&&bundle(low,[[d,A('N1',a)]]));
     for(const d of o)for(const a of mix(['UCIC','INT']))one(d,a,low)};
-  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return WH*((s.h+s.x-s.t)/60)**2+(8*s.w**2+(p.posts.HEMO?6:3)*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*W5};
+  const pc=p=>{const s=st[p.id];if(p.r?.fs)return 0;return WH*((s.h+s.x-s.t)/60)**2+(14*s.w**2+(p.posts.HEMO?2:1)*10*s.n**2)+(s.sp.MEDCIR||0)**2*2+(s.sp.PACES||0)**2*2+s.mm*W5};
   // custo do que é "a evitar" neste turno (pares, tarde + noite, fim de semana colado às férias...) e do posto de apoio
   const pairs=(p,d,i)=>probe(p,d,i).reduce((n,[l])=>n+(l===1?PEVI:0),0)+(p.posts[postOf(i)]===2?40:0);
   const evit=()=>{let n=0;for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au)for(const[l]of probe(p,d,i,true))if(l===1)n++;return n};
@@ -310,31 +311,32 @@ async function autofill(ms,onp,soft){
         if(ok)repair();if(ok&&hole(ds)<=n)done=true;else back(s)}
       if(!done)no.push([p.id,d,'não encontrei troca sem quebrar regras'])}
     const quem=ppl.filter(p=>ds.some(d=>soft.has(p.id+'|'+d)));compensa(quem,true);
-    for(const p of quem)if(p.rot===2&&phase(p,d0)!=null&&compFalta(p)>0&&st[p.id].t-st[p.id].h>390)tardeManha(p);
+    for(const p of quem)if(p.rot===2&&phase(p,d0)!=null&&compFalta(p)>0&&perdeuH(p)>390)tardeManha(p);
     for(const p of S.people)for(const d of ds)if(!cell(p.id,d))setCell(p.id,d,{off:'F',ao:1});relabel();return no};
   const nGaps=()=>ds.reduce((x,d)=>x+gapsOf(d).reduce((y,g)=>y+(g.a==='HEMO'||g.a==='PREV'?0:g.n),0),0);
   const score=()=>nGaps()*5000+evit()*PEVI+ppl.reduce((v,p)=>v+pc(p),0);
-  const fixo=(p,d,i)=>isP(i)||i.a==='HEMO'||p.rot===2||(p.pat||[]).some(x=>x.d===wday(T(d))&&(x.c===i.c||x.ou?.c===i.c))||req(p.id,d)?.pr===kind(i);
+  const fixo=(p,d,i)=>isP(i)||i.a==='HEMO'||(soft&&p.rot===2)||(p.pat||[]).some(x=>x.d===wday(T(d))&&(x.c===i.c||x.ou?.c===i.c))||req(p.id,d)?.pr===kind(i);
   if(soft)return adjust();
   while(!runs||performance.now()-t0<ms*.5){S.sc[S.cur].cells=JSON.parse(base);offsets();init();
-    fillHD();pats();rot(ppl.filter(p=>p.rot===2));compensa(ppl.filter(p=>p.rot===2));wishes();fill(false);fill(true);
+    fillHD();pats();rot(ppl.filter(p=>p.rot===2));wishes();fill(false);fill(true);
     const s=score();if(!best||s<best.s)best={s,c:JSON.stringify(cells()),o:{...OFFS}};runs++;onp(Math.min(.5,(performance.now()-t0)/ms));await wait()}
   // melhorar: passar turnos de quem tem horas a mais para quem tem a menos, sem estragar roulement, padrões e pedidos
   S.sc[S.cur].cells=JSON.parse(best.c);OFFS=best.o;init();
   while(performance.now()-t0<ms){
     for(let q=0;q<250;q++){const p=ppl[Math.random()*ppl.length|0],d=ds[Math.random()*ds.length|0],i=its(p.id,d).find(x=>x.au&&!fixo(p,d,x));if(!i)continue;
-      const o=ppl[Math.random()*ppl.length|0];if(o===p||o.rot===2)continue;const b=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
+      const o=ppl[Math.random()*ppl.length|0];if(o===p)continue;const b=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
       if(costOf(o,d,i)<1/0){put(o,d,i);if(pc(p)+pc(o)+pairs(o,d,i)<b)continue;cut(o,d,i)}put(p,d,i)}
     for(const d of ds)for(const g of gapsOf(d))if(g.a!=='HEMO'&&g.a!=='PREV')one(d,g.a,true);
     const mau=[];for(const p of ppl)for(const d of ds)for(const i of its(p.id,d))if(i.au&&!fixo(p,d,i)&&probe(p,d,i).some(([l])=>l===1))mau.push([p,d,i]);
     for(const[p,d,i]of mix(mau).slice(0,12)){if(!its(p.id,d).includes(i)||!probe(p,d,i).some(([l])=>l===1))continue;let ok=false;
-      for(const o of mix(ppl)){if(ok||performance.now()-t0>ms)break;if(o===p||o.rot===2||!o.posts[postOf(i)])continue;const b0=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
+      for(const o of mix(ppl)){if(ok||performance.now()-t0>ms)break;if(o===p||!o.posts[postOf(i)])continue;const b0=pc(p)+pc(o)+pairs(p,d,i);cut(p,d,i);
         for(const d2 of mix(ds)){for(const j of its(o.id,d2).filter(j=>j.au&&!fixo(o,d2,j)&&p.posts[postOf(j)])){const b=b0+pairs(o,d2,j);cut(o,d2,j);
             if(costOf(o,d,i)<1/0){put(o,d,i);if(costOf(p,d2,j)<1/0){put(p,d2,j);if(pc(p)+pc(o)+pairs(o,d,i)+pairs(p,d2,j)<b){ok=true;break}cut(p,d2,j)}cut(o,d,i)}put(o,d2,j)}if(ok)break}
         if(!ok)put(p,d,i)}
       await 0}
     onp((performance.now()-t0)/ms);await wait()}
-  if(score()>best.s)S.sc[S.cur].cells=JSON.parse(best.c);
+  if(score()>best.s){S.sc[S.cur].cells=JSON.parse(best.c);init()}
+  compensa(ppl.filter(p=>p.rot===2),true); // só se, por folgas pedidas, ficou com menos horas do que a média da equipa
   for(const p of S.people)for(const d of ds)if(!cell(p.id,d))setCell(p.id,d,{off:'F',ao:1});relabel();(S.of??={})[S.y*12+S.m]={...OFFS};
 }
 
